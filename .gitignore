@@ -1,0 +1,46 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+coverage/
+
+# Android / Gradle
+.gradle/
+**/local.properties
+**/key.properties
+**/*.jks
+**/*.keystore
+**/captures/
+**/outputs/
+**/.cxx/
+**/.externalNativeBuild/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+service-account*.json
+supabase/.temp/
+supabase/.branches/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Generated artifacts
+*.apk
+*.aab
