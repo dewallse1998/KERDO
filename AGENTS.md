@@ -6,6 +6,8 @@ Build Kerdo into a secure, usable Android-first service marketplace. The product
 
 ## Repository truth
 
+- This repository was verified as **public** on 2026-12-11. Before importing proprietary app source, switch it to **private** in GitHub Settings → General → Danger Zone → Change repository visibility. Do not put proprietary source, credentials, real user data, or unpublished business material in a public repository.
+
 - Inspect the current branch, git status, source tree, recent commits, and existing documentation before editing.
 - This repository may initially contain only project coordination files. Do not assume the actual Flutter app has been imported.
 - Do not replace or recreate application code based on guesses. When app source is missing, prepare infrastructure and clearly record that app-level tests were not run.
