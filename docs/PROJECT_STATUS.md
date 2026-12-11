@@ -29,6 +29,14 @@ The project owner previously shared Codex reports stating:
 
 These are historical owner-supplied reports, not evidence of the current contents of this repository. Re-run checks after importing the source. Do not state these tests or security properties as currently verified.
 
+## Repository and automation verification
+
+- The repository is currently **public**. It contains only project documentation and workflow scaffolding at this point; keep application source and all credentials out until the owner makes an explicit visibility decision. Prefer changing visibility to private before importing proprietary source.
+- Five open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, and payment/webhook work.
+- GitHub Actions workflow `Flutter CI` is enabled on branch `KERDO`.
+- Workflow run 2 completed successfully, but Flutter setup, dependency install, format, analyze, tests, APK build, and artifact upload were all **skipped** because `pubspec.yaml` is not present. This is an infrastructure/scaffold run only, not a Flutter test pass.
+- Workflow run 1 was cancelled during the series of initial file commits; it is not a validation result.
+
 ## Current blockers
 
 1. Import the latest authoritative Flutter project source from the developer's Windows workspace.
