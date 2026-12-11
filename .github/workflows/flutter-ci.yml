@@ -33,6 +33,18 @@ jobs:
             echo "::warning::Flutter source is not present yet; app validation will be skipped."
           fi
 
+      - name: Explain skipped app validation
+        if: steps.source.outputs.present != 'true'
+        shell: bash
+        run: |
+          {
+            echo "## Flutter validation skipped"
+            echo
+            echo "No `pubspec.yaml` was found at the repository root."
+            echo "This run validates the repository workflow only; it is **not** a Flutter analyze/test/build pass."
+            echo "Import the authoritative Flutter source to activate app validation."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Set up Flutter
         if: steps.source.outputs.present == 'true'
         uses: subosito/flutter-action@v2
