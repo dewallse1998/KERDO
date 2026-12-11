@@ -1,0 +1,70 @@
+name: Flutter CI
+
+on:
+  push:
+    branches: ["KERDO", "main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    name: Format, analyze, test, and debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check whether Flutter source exists
+        id: source
+        shell: bash
+        run: |
+          if [[ -f pubspec.yaml ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Flutter source is not present yet; app validation will be skipped."
+          fi
+
+      - name: Set up Flutter
+        if: steps.source.outputs.present == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        if: steps.source.outputs.present == 'true'
+        run: flutter pub get
+
+      - name: Check formatting
+        if: steps.source.outputs.present == 'true'
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        if: steps.source.outputs.present == 'true'
+        run: flutter analyze
+
+      - name: Test
+        if: steps.source.outputs.present == 'true'
+        run: flutter test --reporter expanded
+
+      - name: Build debug APK
+        if: steps.source.outputs.present == 'true'
+        run: flutter build apk --debug
+
+      - name: Upload debug APK
+        if: steps.source.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kerdo-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
