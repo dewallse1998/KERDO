@@ -1,0 +1,48 @@
+# Kerdo project status
+
+Last updated: 2026-12-11
+
+## Repository status
+
+This repository was empty when first inspected through the GitHub connector. The initial commit establishes project instructions, documentation, and CI. The Flutter application source has not yet been imported into this repository.
+
+## Verified in this repository
+
+- [x] Repository access confirmed for `dewallse1998/KERDO`.
+- [x] Initial documentation and engineering guardrails committed.
+- [x] Flutter CI workflow added with a source-presence guard.
+- [ ] Flutter application source imported and audited.
+- [ ] CI run completed against actual app source.
+
+## Previously reported local Codex results (not independently verified here)
+
+The project owner previously shared Codex reports stating:
+- A universal debug APK was built (176,605,438 bytes).
+- An ARM64 debug APK was built (84,794,190 bytes).
+- APK debug signature verification passed.
+- 18 Flutter tests passed in an earlier task.
+- Installation/startup tests were blocked because no emulator/device was connected.
+- Supabase hosted development was not configured.
+- Local migration/pgTAP runtime execution was blocked by missing Supabase CLI, Docker/Podman, PostgreSQL, and WSL.
+- Payment and wallet flows remained disabled; a real provider/webhook had not been selected/configured.
+- A prior audit reported potential duplicate-booking risk without an idempotency boundary and an untrusted provider-role promotion path.
+
+These are historical owner-supplied reports, not evidence of the current contents of this repository. Re-run checks after importing the source. Do not state these tests or security properties as currently verified.
+
+## Current blockers
+
+1. Import the latest authoritative Flutter project source from the developer's Windows workspace.
+2. Reconcile source version, migrations, tests, and documentation before making app-level changes.
+3. Configure a dedicated Supabase development project and verify project reference/credentials without exposing secrets.
+4. Choose a payment provider and obtain sandbox credentials to implement and test provider-specific webhook verification.
+5. Connect an Android device/emulator for install and startup validation.
+6. Create and securely store a release signing key outside Git; do not commit it.
+
+## Next actions
+
+1. Import source and audit its git history/status.
+2. Run Flutter CI and fix verified failures.
+3. Review schema migrations, RLS, role promotion, booking idempotency, and wallet ledger invariants.
+4. Execute database tests against a disposable Supabase environment.
+5. Implement sandbox payment and webhook replay protection after provider selection.
+6. Validate Android install/startup and produce a release candidate only after signing is securely configured.
