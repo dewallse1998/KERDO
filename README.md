@@ -1,0 +1,30 @@
+# Kerdo
+
+Kerdo is an Android-first marketplace for on-demand services. Customers discover services, place bookings, track fulfillment, and pay through a secure platform flow. Service providers publish their own service prices; the platform applies a 15% commission according to the product rules.
+
+> **Project status:** foundation and coordination repository. This repository is currently being prepared for the application source and verified project documentation. Do not infer that a feature is implemented merely because it appears in the roadmap.
+
+## Product principles
+
+- Android-first customer and provider experience.
+- Provider-managed service listings and prices.
+- Transparent 15% platform commission.
+- Booking, provider fulfillment, reviews, and transaction history.
+- Supabase-backed identity and data, with server-enforced authorization.
+- Payment status is only trusted after server-side provider verification.
+
+## Repository map
+
+- `AGENTS.md` — working rules for Codex and contributors.
+- `docs/PROJECT_STATUS.md` — evidence-based status and blockers.
+- `docs/ROADMAP.md` — prioritized delivery plan.
+- `docs/ARCHITECTURE.md` — target architecture and boundaries.
+- `docs/SECURITY_CHECKLIST.md` — security acceptance criteria.
+- `docs/DATABASE_TESTING.md` — Supabase migration and RLS test plan.
+- `.github/workflows/flutter-ci.yml` — Flutter validation workflow.
+
+## Important
+
+Never commit credentials, service-role keys, payment secrets, signing private keys, production data, or local environment files. See `.gitignore` and `AGENTS.md`.
+
+Until the app source is added and inspected in this repository, CI intentionally reports that Flutter source is not present rather than pretending application tests ran.
