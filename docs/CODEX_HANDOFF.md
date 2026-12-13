@@ -8,6 +8,22 @@
 4. Do not treat this repository's initial commit as a replacement for local project source.
 5. Preserve existing workspace changes. Create a backup/branch before source import or structural changes.
 
+## Connect the Windows Codex workspace safely
+
+Repository remote: `https://github.com/dewallse1998/KERDO.git`  
+Collaboration branch: `KERDO`
+
+Before connecting or pulling:
+1. Run `git status --short`, `git branch --show-current`, and `git remote -v` in the existing Kerdo workspace.
+2. Preserve every uncommitted file. Create a timestamped backup or a local safety branch before changing remotes or branches.
+3. If the workspace already has a Git remote, inspect it and its history. Do not replace it blindly.
+4. Fetch `origin` and inspect `origin/KERDO` and its file tree before merging.
+5. Reconcile files and histories deliberately. Never use `git reset --hard`, `git clean -fd`, force-push, or blind overwrite to make the trees match.
+6. Keep the local source authoritative if it is newer than the assistant-prepared baseline; bring its current source into this public repository only after secret scanning.
+7. Push a normal commit to a dedicated synchronization branch or open a pull request when history conflicts need review.
+
+The repository is intentionally public by owner instruction. That does not authorize uploading secrets, signing keys, production data, machine-local configuration, or user personal data.
+
 ## First execution after source import
 
 - Verify `pubspec.yaml`, `lib/`, `test/`, `android/`, `supabase/migrations/`, and SQL tests exist.
