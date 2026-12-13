@@ -1,6 +1,8 @@
 # Contributing to Kerdo
 
 ## Before changing code
+- Run `python scripts/security_scan.py . --fail-on-findings` before adding or pushing files to this intentionally public repository.
+- Review scanner findings manually; the scanner covers configured high-confidence patterns only and does not guarantee that every secret is detected.
 - Read `AGENTS.md` and the relevant documents under `docs/`.
 - Confirm the active branch and clean/dirty working tree.
 - Do not overwrite local work or rewrite shared history.
