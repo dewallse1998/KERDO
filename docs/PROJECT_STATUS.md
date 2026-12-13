@@ -32,10 +32,10 @@ These are historical owner-supplied reports, not evidence of the current content
 ## Repository and automation verification
 
 - The repository is **public by owner instruction** and is intentionally dedicated as the assistant/Codex collaboration workspace for Kerdo. Public visibility is not a blocker. Do not commit secrets, signing keys, production data, or private credentials.
-- Five open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, and payment/webhook work.
-- GitHub Actions workflow `Flutter CI` is enabled on branch `KERDO`.
-- Workflow run 2 completed successfully, but Flutter setup, dependency install, format, analyze, tests, APK build, and artifact upload were all **skipped** because `pubspec.yaml` is not present. This is an infrastructure/scaffold run only, not a Flutter test pass.
-- Workflow run 1 was cancelled during the series of initial file commits; it is not a validation result.
+- Six open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, payment/webhook, and safe Windows Codex workspace synchronization.
+- GitHub Actions workflow `Flutter CI` is enabled on branch `KERDO` and pull requests.
+- Latest verified workflow run completed with conclusion `success`, but Flutter setup, dependency install, format, analyze, tests, APK build, and artifact upload were all **skipped** because root `pubspec.yaml` is not present. This is an infrastructure/scaffold run only, not a Flutter test pass.
+- Some earlier workflow runs were cancelled during sequential documentation commits; they are not validation results.
 
 ## Current blockers
 
