@@ -1,6 +1,6 @@
 # Kerdo project status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-13
 
 ## Repository status
 
@@ -31,7 +31,7 @@ These are historical owner-supplied reports, not evidence of the current content
 
 ## Repository and automation verification
 
-- The repository is currently **public**. It contains only project documentation and workflow scaffolding at this point; keep application source and all credentials out until the owner makes an explicit visibility decision. Prefer changing visibility to private before importing proprietary source.
+- The repository is **public by owner instruction** and is intentionally dedicated as the assistant/Codex collaboration workspace for Kerdo. Public visibility is not a blocker. Do not commit secrets, signing keys, production data, or private credentials.
 - Five open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, and payment/webhook work.
 - GitHub Actions workflow `Flutter CI` is enabled on branch `KERDO`.
 - Workflow run 2 completed successfully, but Flutter setup, dependency install, format, analyze, tests, APK build, and artifact upload were all **skipped** because `pubspec.yaml` is not present. This is an infrastructure/scaffold run only, not a Flutter test pass.
