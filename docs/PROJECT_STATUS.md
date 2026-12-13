@@ -32,11 +32,12 @@ These are historical owner-supplied reports, not evidence of the current content
 ## Repository and automation verification
 
 - The repository is **public by owner instruction** and is intentionally dedicated as the assistant/Codex collaboration workspace for Kerdo. Public visibility is not a blocker. Do not commit secrets, signing keys, production data, or private credentials.
-- Six open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, payment/webhook, and safe Windows Codex workspace synchronization.
+- Seven open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, payment/webhook, safe Windows Codex synchronization, and revalidation of the earlier v0.2.4+8 snapshot audit.
 - GitHub Actions workflow `Flutter CI` is enabled on branch `KERDO` and pull requests.
 - Repository hygiene job is now verified in run [49107304982](https://github.com/dewallse1998/KERDO/actions/runs/49107304982): all 6 Python scanner tests passed, high-confidence secret scan passed, and maintenance scripts compiled successfully.
 - In the same run, Flutter setup, dependency install, format, analyze, app tests, APK build, and artifact upload were all **skipped** because root `pubspec.yaml` is not present. This is an infrastructure/security-hygiene pass only, not a Flutter test pass.
 - The latest checked tree still contains documentation, workflow files, and repository maintenance scripts; the authoritative Windows Flutter source has not been synced to this repository.
+- A static audit of the earlier v0.2.4+8 archive is recorded in `docs/LEGACY_SNAPSHOT_AUDIT.md`. It flags missing booking idempotency, no wallet ledger schema, Auth not yet connected to app data repositories, and payment webhook backend still absent in that old snapshot. These findings must be revalidated against the latest Windows source before code changes.
 - Some earlier workflow runs were cancelled during sequential documentation commits; they are not validation results.
 
 ## Current blockers
