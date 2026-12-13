@@ -23,7 +23,9 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/DATABASE_TESTING.md` — Supabase migration and RLS test plan.
 - `docs/DECISIONS.md` — product decisions requiring owner input.
 - `docs/CODEX_HANDOFF.md` — safe local Codex synchronization and handoff.
-- `.github/workflows/flutter-ci.yml` — Flutter validation workflow.
+- `scripts/security_scan.py` — stdlib-only high-confidence secret scanner for the public workspace.
+- `scripts/tests/test_security_scan.py` — regression tests for the scanner.
+- `.github/workflows/flutter-ci.yml` — repository hygiene and Flutter validation workflow.
 
 ## Public workspace and security
 
