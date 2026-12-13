@@ -20,6 +20,7 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/ROADMAP.md` — prioritized delivery plan.
 - `docs/ARCHITECTURE.md` — target architecture and boundaries.
 - `docs/SECURITY_CHECKLIST.md` — security acceptance criteria.
+- `docs/LEGACY_SNAPSHOT_AUDIT.md` — findings from the earlier v0.2.4+8 snapshot; revalidate after current source import.
 - `docs/DATABASE_TESTING.md` — Supabase migration and RLS test plan.
 - `docs/DECISIONS.md` — product decisions requiring owner input.
 - `docs/CODEX_HANDOFF.md` — safe local Codex synchronization and handoff.
