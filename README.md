@@ -21,6 +21,8 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/ARCHITECTURE.md` — target architecture and boundaries.
 - `docs/SECURITY_CHECKLIST.md` — security acceptance criteria.
 - `docs/DATABASE_TESTING.md` — Supabase migration and RLS test plan.
+- `docs/DECISIONS.md` — product decisions requiring owner input.
+- `docs/CODEX_HANDOFF.md` — safe local Codex synchronization and handoff.
 - `.github/workflows/flutter-ci.yml` — Flutter validation workflow.
 
 ## Public workspace and security
