@@ -23,8 +23,8 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/DATABASE_TESTING.md` — Supabase migration and RLS test plan.
 - `.github/workflows/flutter-ci.yml` — Flutter validation workflow.
 
-## Important
+## Public workspace and security
 
-Never commit credentials, service-role keys, payment secrets, signing private keys, production data, or local environment files. See `.gitignore` and `AGENTS.md`.
+This repository is intentionally **public** and dedicated to Kerdo development collaboration. All committed source and documentation are publicly visible. Never commit credentials, Supabase service-role keys, database passwords, payment/webhook secrets, private signing keys, production data, or local environment files. Use server-side environment secrets for private credentials. See `.gitignore` and `AGENTS.md`.
 
 Until the app source is added and inspected in this repository, CI intentionally reports that Flutter source is not present rather than pretending application tests ran.
