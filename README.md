@@ -20,6 +20,11 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/ROADMAP.md` — prioritized delivery plan.
 - `docs/ARCHITECTURE.md` — target architecture and boundaries.
 - `docs/SECURITY_CHECKLIST.md` — security acceptance criteria.
+- `docs/COMMISSION_MODEL.md` — approved 15% add-on commission model and rounding examples.
+- `docs/BOOKING_IDEMPOTENCY.md` — database-level retry/concurrency design.
+- `docs/PAYMENT_WEBHOOK_CONTRACT.md` — provider-neutral secure payment contract.
+- `docs/WALLET_LEDGER.md` — immutable ledger and settlement design.
+- `docs/SUPABASE_AUTH_DATA_INTEGRATION.md` — Auth-to-data repository integration plan.
 - `docs/LEGACY_SNAPSHOT_AUDIT.md` — findings from the earlier v0.2.4+8 snapshot; revalidate after current source import.
 - `docs/DATABASE_TESTING.md` — Supabase migration and RLS test plan.
 - `docs/DECISIONS.md` — product decisions requiring owner input.
