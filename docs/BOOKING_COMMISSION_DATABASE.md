@@ -1,6 +1,6 @@
 # Booking idempotency and commission database foundation
 
-Status: isolated, namespaced migration. This is not connected to the current Windows Flutter source and must be reconciled with its service and booking models before app integration.
+Status: merged into `KERDO` as PR #14. On a clean local Supabase stack, both migrations applied, SQL lint reported no schema errors, and pgTAP passed 47/47 assertions. A separate CI test with 12 simultaneous authenticated PostgreSQL sessions confirmed that duplicate submissions with one customer/idempotency key create exactly one booking. See [database CI run 49284704869](https://github.com/dewallse1998/KERDO/actions/runs/49284704869). The schema is still isolated and not connected to the Windows Flutter app or hosted database.
 
 ## Data model
 
@@ -22,10 +22,10 @@ Amounts use integer rupiah and nearest-rupiah half-up rounding. Check constraint
 ## Scope and limitations
 
 - This migration covers booking creation and price snapshot only. Availability capacity, cancellation, refund, provider acceptance, completion, and dispute transitions remain separate work.
-- The Python concurrency oracle is not a substitute for concurrent PostgreSQL sessions. A database-level race test must still exercise two real connections before claiming concurrency acceptance.
+- A real PostgreSQL concurrency test now starts 12 independent authenticated sessions behind a barrier, submits the same customer/key/payload, and verifies that every call returns the same booking ID and only one booking/request row exists. This proves the tested same-key race for this function in the local test environment; it does not prove availability-slot capacity or unrelated booking lifecycle transitions.
 - No live payment intent, wallet posting, or payout behavior is included.
 - All objects use `kerdo_` names to avoid collisions with the unavailable authoritative Windows schema.
 
 ## Validation
 
-The accompanying pgTAP tests run against a disposable local Supabase stack through the repository's database CI workflow. They do not modify any hosted or production database.
+The accompanying pgTAP tests run against a disposable local Supabase stack through the repository's database CI workflow. CI also runs the multi-connection PostgreSQL concurrency test. The latest verified run passed the SQL lint, 47 pgTAP assertions across both migration files, and the 12-session race check. None of these tests modify a hosted or production database.

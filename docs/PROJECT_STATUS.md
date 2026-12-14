@@ -57,11 +57,14 @@ These are historical owner-supplied reports, not evidence of the current content
 - [Flutter CI run 49281816048](https://github.com/dewallse1998/KERDO/actions/runs/49281816048) passed repository hygiene and secret scanning; Flutter application checks were skipped because the authoritative Flutter source is still absent.
 - This merge adds schema files to the repository only. No hosted or production Supabase database was changed. Reconcile the prefixed schema with the authoritative Windows source and hosted development schema before deployment or app integration.
 
-## Booking and commission review branch
+## Booking idempotency and commission foundation (merged)
 
-- Branch `work/booking-idempotency-commission` contains an isolated migration for provider-owned service listings, customer-scoped booking request keys, immutable price/commission snapshots, and a trusted booking RPC. It also adds 26 pgTAP assertions and reuses the Supabase local database CI workflow.
-- The migration is intentionally namespaced and not connected to Flutter. PostgreSQL concurrency under two simultaneous real connections remains a separate acceptance test; the Python thread-safe reference is not database proof.
-- Do not deploy this migration to a hosted or production database before reconciling the actual Windows/hosted schema.
+- PR #14 merged into `KERDO` as commit `ea16c8762502de1a431be767cb484f5ff50d5271`.
+- Adds `kerdo_service_listings`, `kerdo_bookings`, private `kerdo_private.booking_requests`, and `kerdo_create_booking(...)`. Booking creation is server-owned; customer-scoped idempotency keys reject changed request payloads, and each booking keeps an immutable provider-price/15% commission/customer-total snapshot.
+- Verified on a clean local Supabase stack in [database CI run 49284704869](https://github.com/dewallse1998/KERDO/actions/runs/49284704869): both migrations applied, SQL lint reported no schema errors, and pgTAP passed 47/47 assertions.
+- The same run executed a real PostgreSQL concurrency check: 12 independent authenticated sessions using the same key returned one booking ID and one Rp75.000 + Rp11.250 = Rp86.250 snapshot.
+- [Flutter CI run 49284704757](https://github.com/dewallse1998/KERDO/actions/runs/49284704757) passed repository hygiene/security checks; Flutter app-specific steps were skipped because the authoritative source and root `pubspec.yaml` are still absent.
+- Migration files are in GitHub only. No hosted or production database was changed. Reconcile the `kerdo_` schema with the latest Windows app and hosted development schema before integrating or deploying.
 
 ## Current blockers
 

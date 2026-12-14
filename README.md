@@ -36,6 +36,7 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - scripts/verify_flutter_project.py — structural preflight for Flutter, Android, tests, and Supabase migrations.
 - scripts/commission_model.py — reference implementation of approved IDR add-on commission math (test oracle only).
 - scripts/domain_invariants.py — provider authorization, booking idempotency, and ledger reference oracles (not production integrations).
+- scripts/test_booking_idempotency_concurrency.py — multi-session PostgreSQL race test executed by Supabase CI.
 - scripts/tests/ — repository maintenance and domain regression tests.
 - .github/workflows/flutter-ci.yml — repository hygiene and Flutter validation workflow.
 - .github/workflows/supabase-db-tests.yml — local Supabase migration and pgTAP CI.
