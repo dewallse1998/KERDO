@@ -72,6 +72,10 @@ jobs:
             echo "Import the authoritative Flutter source to activate app validation."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Verify Flutter, Android, test, and Supabase layout
+        if: steps.source.outputs.present == 'true'
+        run: python scripts/verify_flutter_project.py .
+
       - name: Set up Flutter
         if: steps.source.outputs.present == 'true'
         uses: subosito/flutter-action@v2
