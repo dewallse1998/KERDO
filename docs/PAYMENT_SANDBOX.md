@@ -1,10 +1,12 @@
 # Local mock payment sandbox
 
-**Status: test-harness implementation on branch `feat/mock-payment-sandbox-harness`; CI validation pending.**
+**Status: local-only mock harness implemented; all 19 payment-specific unit tests passed in GitHub Actions.**
 
 Files:
 - `scripts/payment_sandbox.py`
 - `scripts/tests/test_payment_sandbox.py`
+
+The payment-specific tests passed as part of **63 total Python repository tests** in [GitHub Actions run 49298583487](https://github.com/dewallse1998/KERDO/actions/runs/49298583487).
 
 ## What it does
 
