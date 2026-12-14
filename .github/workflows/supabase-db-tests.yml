@@ -30,5 +30,8 @@ jobs:
       - name: Start local Supabase database
         run: supabase db start
 
+      - name: Lint local database routines
+        run: supabase db lint --level error --fail-on error
+
       - name: Run database tests
         run: supabase test db
