@@ -175,6 +175,20 @@ def main() -> int:
                             """,
                             (str(customer_id),),
                         )
+                        # Booking lifecycle events are append-only for clients and
+                        # intentionally restrict booking deletion. The privileged test
+                        # fixture cleanup removes only its own synthetic audit rows first.
+                        cursor.execute(
+                            """
+                            delete from public.kerdo_booking_events
+                            where booking_id in (
+                                select booking_id
+                                from public.kerdo_bookings
+                                where customer_user_id = %s or provider_user_id = %s
+                            )
+                            """,
+                            (str(customer_id), str(provider_id)),
+                        )
                         cursor.execute(
                             """
                             delete from public.kerdo_bookings
