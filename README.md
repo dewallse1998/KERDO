@@ -58,4 +58,6 @@ The Flutter CI workflow currently skips Flutter format/analyze/test/build becaus
 
 This repository is intentionally **public** for Kerdo development collaboration. All committed source and documentation are publicly visible. Never commit credentials, Supabase service-role keys, database passwords, payment/webhook secrets, private signing keys, production data, or local environment files. Keep private credentials in server-side environment secrets. See `.gitignore`, `AGENTS.md`, and `SECURITY.md`.
 
+Booking lifecycle PR #17 adds provider-only state transitions and append-only event history. [Database CI](https://github.com/dewallse1998/KERDO/actions/runs/49297488333) passed the migration sequence, SQL lint, pgTAP, and 12-session concurrency verification. This is not connected to Flutter or a hosted database.
+
 The namespaced `kerdo_` database foundation must be reconciled with the authoritative Windows app and a dedicated hosted development schema before app integration or deployment. Real payment and wallet features remain disabled until their provider, operating rules, and server-side verification are implemented.
