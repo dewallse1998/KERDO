@@ -27,6 +27,7 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/BOOKING_LIFECYCLE.md` — provider-authorized booking state transitions and append-only event audit.
 - `docs/COMMISSION_MODEL.md` — approved IDR add-on commission rule and rounding examples.
 - `docs/PAYMENT_WEBHOOK_CONTRACT.md` — provider-neutral payment and webhook requirements; no provider is connected.
+- `docs/PAYMENT_SANDBOX.md` — local-only mock webhook harness boundaries and provider integration requirements.
 - `docs/WALLET_LEDGER.md` — immutable ledger and settlement design; not implemented.
 - `docs/SUPABASE_AUTH_DATA_INTEGRATION.md` — Auth-to-data repository integration plan; revalidate against imported source.
 - `docs/DOMAIN_REFERENCE_MODELS.md` — boundaries of executable domain test oracles.
