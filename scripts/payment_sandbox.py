@@ -120,7 +120,7 @@ class MockPaymentSandbox:
         intent = self._intents.get(payment_reference)
         if intent is None:
             raise PaymentSandboxError("unknown sandbox payment reference")
-        if outcome not in _ALLOWED_OUTCOMES:
+        if not isinstance(outcome, str) or outcome not in _ALLOWED_OUTCOMES:
             raise PaymentSandboxError("unsupported mock payment outcome")
         body = {
             "event_id": event_id,
@@ -239,6 +239,8 @@ class MockPaymentSandbox:
         match = _SIGNATURE_RE.fullmatch(signature_header)
         if match is None:
             raise PaymentSandboxError("malformed sandbox signature header")
+        if len(match.group(1)) > 12:
+            raise PaymentSandboxError("signature timestamp is out of range")
         timestamp = int(match.group(1))
         supplied_digest = match.group(2)
         current_time = int(time.time()) if now is None else now
@@ -265,7 +267,7 @@ class MockPaymentSandbox:
             raise PaymentSandboxError("event ID is invalid")
         if type(payload["created_at"]) is not int or payload["created_at"] != expected_timestamp:
             raise PaymentSandboxError("event creation time does not match the signed timestamp")
-        if payload["type"] not in _ALLOWED_OUTCOMES:
+        if not isinstance(payload["type"], str) or payload["type"] not in _ALLOWED_OUTCOMES:
             raise PaymentSandboxError("unsupported mock payment event type")
         data = payload["data"]
         expected_keys = {
