@@ -13,6 +13,7 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [x] Engineering guardrails, architecture, security, and handoff documentation committed.
 - [x] Flutter CI workflow added with an explicit source-presence guard.
 - [x] Dependabot PRs #10, #11, and #12 merged after their rebased CI checks passed (checkout v7, setup-python v7, and upload-artifact v7).
+- [x] Domain reference models and 20 associated tests added for provider verification, booking idempotency, and ledger posting invariants.
 - [ ] Flutter application source imported and audited.
 - [ ] CI run completed against actual app source.
 
@@ -37,10 +38,9 @@ These are historical owner-supplied reports, not evidence of the current content
 - Nine open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, payment/webhook, safe Windows Codex synchronization, legacy snapshot audit, real Supabase data repositories, and wallet ledger.
 - GitHub Actions workflow Flutter CI runs repository hygiene and conditionally runs Flutter validation only when root pubspec.yaml exists.
 - Dependabot updates for actions/checkout, actions/setup-python, and actions/upload-artifact were reviewed and merged as PRs #10-#12 after their rebased CI checks passed.
-- Before adding the domain reference module, the CI repository-hygiene job passed 24 tests (10 security-scanner, 9 commission-model, and 5 Flutter structural-preflight tests) and scanned the working tree plus reachable Git history without configured high-confidence findings. The PR validation runs for the rebased dependency updates also passed.
-- Added 20 new domain reference tests locally. They cover provider onboarding/approval authority, customer-scoped booking retry semantics and changed-payload conflicts, concurrent same-key calls in the in-memory oracle, and balanced/idempotent ledger posting. The CI run for this exact new commit is pending; update this section after inspecting its completed workflow result.
-- The reference helpers in scripts/domain_invariants.py are storage-agnostic test oracles only. They are not connected to Flutter, Supabase, PostgreSQL, payment webhooks, or production wallets.
-- Flutter structural preflight, Flutter SDK setup, dependency install, format, analyze, Dart tests, APK build, and artifact upload remain skipped because root pubspec.yaml is absent. A successful repository-hygiene run is not a Flutter application CI pass.
+- Verified domain-model commit: [GitHub Actions run 49276061335](https://github.com/dewallse1998/KERDO/actions/runs/49276061335) completed successfully. The repository-hygiene job ran **44 Python unit tests** (10 security-scanner, 9 commission-model, 5 Flutter structural-preflight, and 20 domain-invariant tests); all passed. The scanner checked the working tree and reachable Git history with no configured high-confidence findings, and maintenance scripts compiled successfully.
+- The same workflow run completed its Flutter job, but the project-structure preflight, Flutter SDK setup, dependency install, format, analyze, Dart tests, APK build, and artifact upload steps were all **skipped** because root pubspec.yaml is absent. This is not a Flutter application CI pass or APK build.
+- The new reference helpers in scripts/domain_invariants.py are storage-agnostic test oracles only. They are not connected to Flutter, Supabase, PostgreSQL, payment webhooks, or production wallets.
 - The authoritative Windows Flutter source has not been synced to this repository.
 - A static audit of the earlier v0.2.4+8 archive is recorded in docs/LEGACY_SNAPSHOT_AUDIT.md. Its findings must be revalidated against the latest Windows source before app-level code changes.
 - The commission calculator, booking idempotency design, Supabase Auth/data integration plan, webhook contract, wallet ledger design, and domain reference tests are implementation aids, not production backend features.
