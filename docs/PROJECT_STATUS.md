@@ -15,6 +15,7 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [x] Dependabot PRs #10, #11, and #12 merged after their rebased CI checks passed (checkout v7, setup-python v7, and upload-artifact v7).
 - [x] Domain reference models and 20 associated tests added for provider verification, booking idempotency, and ledger posting invariants.
 - [ ] Flutter application source imported and audited.
+- [ ] Local mock payment sandbox/webhook verifier added on branch `feat/mock-payment-sandbox-harness`; CI validation pending. No payment gateway, database payment state, or live money movement is connected.
 - [x] Provider-authorized booking lifecycle migration and 33 pgTAP assertions passed in disposable Supabase CI; concurrency test passed with 12 sessions returning one booking ID.
 - [x] Booking idempotency and commission migration independently validated in disposable Supabase CI: SQL lint clean, 47/47 pgTAP assertions, and a 12-session PostgreSQL concurrency test.
 - [x] Isolated Supabase identity/provider-role migration added and validated on a clean local stack.
