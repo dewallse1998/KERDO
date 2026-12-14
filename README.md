@@ -32,6 +32,7 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `scripts/security_scan.py` — stdlib-only high-confidence secret scanner for the public workspace.
 - `scripts/tests/test_security_scan.py` — regression tests for the scanner.
 - `.github/workflows/flutter-ci.yml` — repository hygiene and Flutter validation workflow.
+- `.github/dependabot.yml` — weekly GitHub Actions and pub dependency update checks.
 
 ## Public workspace and security
 
