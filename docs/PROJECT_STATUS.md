@@ -6,6 +6,14 @@ Last updated: 2026-12-14
 
 The repository currently contains coordination/documentation, CI workflows, and test/reference scripts only. The authoritative Flutter application source from the Windows workspace has not yet been imported. Do not import the historical v0.2.4+8 archive as a replacement for the current local source.
 
+## Latest repository verification (2026-12-14)
+
+- The repository default branch is named `KERDO` (not `main`). Latest verified head: `b696ea9cb0dd921f353e477ca558c4839a7eb06b`.
+- A recursive tree audit of that head found 55 entries and confirmed that the authoritative app is still absent: no root `pubspec.yaml`, `lib/main.dart`, `android/app/src/main/AndroidManifest.xml`, Dart test tree, or imported Flutter project.
+- [Flutter CI run 49299169648](https://github.com/dewallse1998/KERDO/actions/runs/49299169648) completed successfully for repository hygiene and secret scanning. Its app job detected the missing `pubspec.yaml`; structural preflight, Flutter setup, dependency resolution, formatting, analysis, Dart tests, debug APK build, and artifact upload were skipped. This is not a Flutter app validation pass.
+- [Supabase database CI run 49299169651](https://github.com/dewallse1998/KERDO/actions/runs/49299169651) completed successfully: local Supabase startup, SQL lint, database tests, and the 12-session booking-idempotency concurrency check all ran and passed.
+- The repository currently has 8 open issues and no open pull requests. The outstanding source-import and app-integration work remains gated on the authoritative Windows project becoming available in GitHub or as an uploaded archive.
+
 ## Verified in this repository
 
 - [x] Public workspace intent documented; repository remains public by owner decision.
