@@ -27,6 +27,7 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/BOOKING_LIFECYCLE.md` — provider-authorized booking state transitions and append-only event audit.
 - `docs/COMMISSION_MODEL.md` — approved IDR add-on commission rule and rounding examples.
 - `docs/PAYMENT_WEBHOOK_CONTRACT.md` — provider-neutral payment and webhook requirements; no provider is connected.
+- `docs/PAYMENT_SANDBOX.md` — local-only mock webhook harness boundaries and provider integration requirements.
 - `docs/WALLET_LEDGER.md` — immutable ledger and settlement design; not implemented.
 - `docs/SUPABASE_AUTH_DATA_INTEGRATION.md` — Auth-to-data repository integration plan; revalidate against imported source.
 - `docs/DOMAIN_REFERENCE_MODELS.md` — boundaries of executable domain test oracles.
@@ -39,6 +40,8 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `scripts/commission_model.py` — commission calculator used as a reference test oracle, not the production checkout path.
 - `scripts/domain_invariants.py` — storage-agnostic reference tests, not production integrations.
 - `scripts/test_booking_idempotency_concurrency.py` — 12-session PostgreSQL race test used by Supabase CI.
+- `scripts/payment_sandbox.py` — local-only in-memory mock payment/webhook verifier (test harness only).
+- `docs/PAYMENT_SANDBOX.md` — mock sandbox limits and the requirements for a selected provider's real integration.
 - `scripts/tests/` — repository maintenance and domain regression tests.
 - `.github/workflows/flutter-ci.yml` — repository hygiene plus conditional Flutter validation.
 - `.github/workflows/supabase-db-tests.yml` — local Supabase migration, pgTAP, and concurrency CI.

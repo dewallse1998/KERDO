@@ -15,6 +15,7 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [x] Dependabot PRs #10, #11, and #12 merged after their rebased CI checks passed (checkout v7, setup-python v7, and upload-artifact v7).
 - [x] Domain reference models and 20 associated tests added for provider verification, booking idempotency, and ledger posting invariants.
 - [ ] Flutter application source imported and audited.
+- [x] Local mock payment sandbox/webhook harness added; 19 payment-specific tests passed as part of 63 Python repository tests in [Flutter/repository CI run 49298583487](https://github.com/dewallse1998/KERDO/actions/runs/49298583487). It is in-memory only and is not connected to a gateway, Supabase payment tables, Flutter, or real money.
 - [x] Provider-authorized booking lifecycle migration and 33 pgTAP assertions passed in disposable Supabase CI; concurrency test passed with 12 sessions returning one booking ID.
 - [x] Booking idempotency and commission migration independently validated in disposable Supabase CI: SQL lint clean, 47/47 pgTAP assertions, and a 12-session PostgreSQL concurrency test.
 - [x] Isolated Supabase identity/provider-role migration added and validated on a clean local stack.
