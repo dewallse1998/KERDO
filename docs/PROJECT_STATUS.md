@@ -15,8 +15,9 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [x] Dependabot PRs #10, #11, and #12 merged after their rebased CI checks passed (checkout v7, setup-python v7, and upload-artifact v7).
 - [x] Domain reference models and 20 associated tests added for provider verification, booking idempotency, and ledger posting invariants.
 - [ ] Flutter application source imported and audited.
-- [ ] Booking idempotency and commission migration independently validated against concurrent PostgreSQL sessions.
+- [x] Booking idempotency and commission migration independently validated in disposable Supabase CI: SQL lint clean, 47/47 pgTAP assertions, and a 12-session PostgreSQL concurrency test.
 - [x] Isolated Supabase identity/provider-role migration added and validated on a clean local stack.
+- [x] Scoped static review of the provider-role and booking migrations recorded in `docs/SUPABASE_MIGRATION_SECURITY_REVIEW.md` (not a hosted-schema or Flutter integration audit).
 - [ ] Supabase identity/provider-role migration reconciled against the authoritative Windows and hosted schemas.
 - [ ] CI run completed against actual app source.
 
@@ -46,7 +47,7 @@ These are historical owner-supplied reports, not evidence of the current content
 - The new reference helpers in scripts/domain_invariants.py are storage-agnostic test oracles only. They are not connected to Flutter, Supabase, PostgreSQL, payment webhooks, or production wallets.
 - The authoritative Windows Flutter source has not been synced to this repository.
 - A static audit of the earlier v0.2.4+8 archive is recorded in docs/LEGACY_SNAPSHOT_AUDIT.md. Its findings must be revalidated against the latest Windows source before app-level code changes.
-- The commission calculator, booking idempotency design, Supabase Auth/data integration plan, webhook contract, wallet ledger design, and domain reference tests are implementation aids, not production backend features.
+- The commission calculator and domain reference helpers are implementation aids. The provider-role and booking migrations are isolated, tested database foundations, but are not connected to the Flutter app or deployed to a hosted database. The payment webhook contract and wallet ledger design remain specifications.
 - The repository security scanner checks configured high-confidence private-key and common GitHub/GitLab/AWS/Slack/npm/PyPI/Google/Stripe/Supabase token patterns, scans current files and reachable Git-history blobs, skips large/binary/generated files, and never prints detected values. It is not a guarantee against every possible secret and does not replace GitHub secret scanning or credential rotation.
 
 ## Supabase provider-role foundation (merged)
@@ -81,6 +82,6 @@ These are historical owner-supplied reports, not evidence of the current content
 1. Synchronize the latest Windows Flutter source safely; preserve uncommitted work and scan before pushing.
 2. Reconcile the imported app structure, source version, Supabase schema/migrations, and previous audit findings.
 3. Implement Supabase Auth-to-data repositories and server-owned provider verification/RLS against the actual schema.
-4. Add database-level booking idempotency and server-side commission snapshots; prove concurrency behavior against PostgreSQL.
+4. Reconcile the tested booking/commission foundation with the imported app and hosted development schema; then implement availability/capacity reservation and the booking lifecycle.
 5. Select a payment provider, implement sandbox intents and signed/idempotent webhooks, then connect a transactional ledger.
 6. Run Flutter and database CI against non-production environments; validate Android install/startup before release work.
