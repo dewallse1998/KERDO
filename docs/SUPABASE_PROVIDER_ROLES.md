@@ -1,6 +1,6 @@
 # Supabase identity and provider-role foundation
 
-Status: isolated database migration proposal. It uses kerdo_-prefixed objects so it does not assume the unavailable Windows source's current schema.
+Status: merged into the KERDO branch after clean local database CI. Migration `20261214000100_kerdo_identity_provider_roles.sql` applied successfully; `supabase db lint --level error --fail-on error` reported no schema errors; pgTAP passed 21/21 assertions in [run 49281816032](https://github.com/dewallse1998/KERDO/actions/runs/49281816032). The objects remain intentionally prefixed because the authoritative Windows source and hosted schema still require reconciliation. This is not a hosted deployment.
 
 ## Migration
 
