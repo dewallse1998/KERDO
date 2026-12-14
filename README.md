@@ -21,7 +21,8 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - docs/ARCHITECTURE.md — target architecture and boundaries.
 - docs/SECURITY_CHECKLIST.md — security acceptance criteria.
 - docs/COMMISSION_MODEL.md — approved 15% add-on commission model and rounding examples.
-- docs/BOOKING_IDEMPOTENCY.md — database-level retry/concurrency design.
+- docs/BOOKING_IDEMPOTENCY.md — booking retry/concurrency design.
+- docs/BOOKING_COMMISSION_DATABASE.md — isolated booking and immutable 15% commission migration.
 - docs/PAYMENT_WEBHOOK_CONTRACT.md — provider-neutral secure payment contract.
 - docs/WALLET_LEDGER.md — immutable ledger and settlement design.
 - docs/SUPABASE_AUTH_DATA_INTEGRATION.md — Auth-to-data repository integration plan.

@@ -15,6 +15,7 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [x] Dependabot PRs #10, #11, and #12 merged after their rebased CI checks passed (checkout v7, setup-python v7, and upload-artifact v7).
 - [x] Domain reference models and 20 associated tests added for provider verification, booking idempotency, and ledger posting invariants.
 - [ ] Flutter application source imported and audited.
+- [ ] Booking idempotency and commission migration independently validated against concurrent PostgreSQL sessions.
 - [x] Isolated Supabase identity/provider-role migration added and validated on a clean local stack.
 - [ ] Supabase identity/provider-role migration reconciled against the authoritative Windows and hosted schemas.
 - [ ] CI run completed against actual app source.
@@ -55,6 +56,12 @@ These are historical owner-supplied reports, not evidence of the current content
 - Verified on a clean local Supabase stack in [database CI run 49281816032](https://github.com/dewallse1998/KERDO/actions/runs/49281816032): migration applied, `supabase db lint --level error --fail-on error` reported no schema errors, and pgTAP passed 21/21 assertions.
 - [Flutter CI run 49281816048](https://github.com/dewallse1998/KERDO/actions/runs/49281816048) passed repository hygiene and secret scanning; Flutter application checks were skipped because the authoritative Flutter source is still absent.
 - This merge adds schema files to the repository only. No hosted or production Supabase database was changed. Reconcile the prefixed schema with the authoritative Windows source and hosted development schema before deployment or app integration.
+
+## Booking and commission review branch
+
+- Branch `work/booking-idempotency-commission` contains an isolated migration for provider-owned service listings, customer-scoped booking request keys, immutable price/commission snapshots, and a trusted booking RPC. It also adds 26 pgTAP assertions and reuses the Supabase local database CI workflow.
+- The migration is intentionally namespaced and not connected to Flutter. PostgreSQL concurrency under two simultaneous real connections remains a separate acceptance test; the Python thread-safe reference is not database proof.
+- Do not deploy this migration to a hosted or production database before reconciling the actual Windows/hosted schema.
 
 ## Current blockers
 
