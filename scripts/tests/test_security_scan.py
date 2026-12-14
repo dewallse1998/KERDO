@@ -71,15 +71,17 @@ class SecretScanTests(unittest.TestCase):
             subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
             subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.invalid"], check=True)
             subprocess.run(["git", "-C", str(root), "config", "user.name", "Scanner Test"], check=True)
-            secret_file = root / "history.txt"
+            nested = root / "nested" / "folder"
+            nested.mkdir(parents=True)
+            secret_file = nested / "history.txt"
             secret_file.write_text("TOKEN=ghp_" + "C" * 40, encoding="utf-8")
-            subprocess.run(["git", "-C", str(root), "add", "history.txt"], check=True)
-            subprocess.run(["git", "-C", str(root), "commit", "-m", "add test secret"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "add", "nested"], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-m", "add nested test secret"], check=True, capture_output=True)
             secret_file.write_text("cleaned\n", encoding="utf-8")
-            subprocess.run(["git", "-C", str(root), "add", "history.txt"], check=True)
-            subprocess.run(["git", "-C", str(root), "commit", "-m", "remove test secret"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "add", "nested"], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-m", "remove nested test secret"], check=True, capture_output=True)
             findings = scan_git_history(root)
-            self.assertTrue(any(path == "git-history:history.txt" and label == "github-token" for path, _, label in findings))
+            self.assertTrue(any(path == "git-history:nested/folder/history.txt" and label == "github-token" for path, _, label in findings))
 
 
 if __name__ == "__main__":
