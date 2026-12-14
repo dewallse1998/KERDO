@@ -2,21 +2,30 @@
 """Stdlib-only high-confidence secret scanner for the public Kerdo repository.
 
 Reports file and line numbers only; secret values are never printed.
-Scans the current working tree only. It does not inspect Git history and is
-defense in depth, not a substitute for GitHub secret scanning or rotation.
+Scans the current working tree and, optionally, all reachable Git history blobs.
+This is defense in depth, not a substitute for GitHub secret scanning or rotation.
 """
 from __future__ import annotations
+
 import argparse
 import base64
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Iterable
 
-SKIP_DIRS = {".git", ".dart_tool", ".idea", ".pytest_cache", ".venv", "venv", "node_modules", "build", "dist", "coverage", ".gradle", "Pods", "__pycache__"}
-SKIP_SUFFIXES = {".apk", ".aab", ".jar", ".class", ".so", ".dll", ".exe", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".pdf", ".zip", ".7z", ".mp4", ".mov", ".woff", ".woff2", ".ttf", ".otf"}
+SKIP_DIRS = {
+    ".git", ".dart_tool", ".idea", ".pytest_cache", ".venv", "venv",
+    "node_modules", "build", "dist", "coverage", ".gradle", "Pods", "__pycache__",
+}
+SKIP_SUFFIXES = {
+    ".apk", ".aab", ".jar", ".class", ".so", ".dll", ".exe", ".png",
+    ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".pdf", ".zip", ".7z",
+    ".mp4", ".mov", ".woff", ".woff2", ".ttf", ".otf",
+}
 MAX_FILE_BYTES = 5 * 1024 * 1024
 
 PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -31,15 +40,21 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("stripe-secret", re.compile(r"\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b")),
     ("stripe-webhook-secret", re.compile(r"\bwhsec_[A-Za-z0-9]{20,}\b")),
     ("supabase-secret-key", re.compile(r"\bsb_secret_[A-Za-z0-9_-]{20,}\b")),
-    ("sensitive-assignment", re.compile(
-        r"(?i)\b(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD|"
-        r"STRIPE_SECRET_KEY|PAYMENT_SECRET_KEY|WEBHOOK_SECRET|DATABASE_URL|"
-        r"AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|ANDROID_KEYSTORE_PASSWORD|"
-        r"KEYSTORE_PASSWORD|PRIVATE_SIGNING_KEY)"
-        r"\s*[:=]\s*['\"]?([^\s'\"<>]{8,})"
-    )),
+    (
+        "sensitive-assignment",
+        re.compile(
+            r"(?i)\b(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD|"
+            r"STRIPE_SECRET_KEY|PAYMENT_SECRET_KEY|WEBHOOK_SECRET|DATABASE_URL|"
+            r"AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|ANDROID_KEYSTORE_PASSWORD|"
+            r"KEYSTORE_PASSWORD|PRIVATE_SIGNING_KEY)"
+            r"\s*[:=]\s*['\"]?([^\s'\"<>]{8,})"
+        ),
+    ),
 )
-PLACEHOLDERS = {"your_secret_here", "replace_me", "changeme", "example_secret", "<redacted>", "placeholder", "xxxxxxxx", "your-key-here"}
+PLACEHOLDERS = {
+    "your_secret_here", "replace_me", "changeme", "example_secret",
+    "<redacted>", "placeholder", "xxxxxxxx", "your-key-here",
+}
 
 
 def _looks_like_placeholder(value: str) -> bool:
@@ -47,7 +62,7 @@ def _looks_like_placeholder(value: str) -> bool:
     lowered = normalized.lower()
     return (
         lowered in PLACEHOLDERS
-        or normalized.startswith("$" + "{")
+        or normalized.startswith("${")
         or normalized.startswith("$")
         or normalized.startswith("%")
         or normalized.startswith("<")
@@ -67,6 +82,11 @@ def _looks_like_service_role_jwt(candidate: str) -> bool:
         return isinstance(data, dict) and data.get("role") == "service_role"
     except (ValueError, UnicodeError):
         return False
+
+
+def _skip_relative_path(path: str) -> bool:
+    parts = Path(path).parts
+    return any(part in SKIP_DIRS for part in parts) or Path(path).suffix.lower() in SKIP_SUFFIXES
 
 
 def iter_text_files(root: Path) -> Iterable[Path]:
@@ -122,19 +142,89 @@ def scan_path(root: Path) -> list[tuple[Path, int, str]]:
     return findings
 
 
+def scan_git_history(root: Path) -> list[tuple[str, int, str]]:
+    """Scan reachable historical blobs in the local clone; checkout full history first."""
+    listing = subprocess.run(
+        ["git", "-C", str(root), "rev-list", "--objects", "--all"],
+        check=False, capture_output=True,
+    )
+    if listing.returncode != 0:
+        message = listing.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(message or "git rev-list failed")
+
+    objects: dict[str, str] = {}
+    for raw_line in listing.stdout.splitlines():
+        try:
+            oid, path = raw_line.decode("utf-8").split(" ", 1)
+        except (UnicodeError, ValueError):
+            continue
+        if not _skip_relative_path(path):
+            objects.setdefault(oid, path)
+    if not objects:
+        return []
+
+    request = ("\n".join(objects) + "\n").encode("ascii")
+    batch = subprocess.run(
+        ["git", "-C", str(root), "cat-file", "--batch"],
+        input=request, check=False, capture_output=True,
+    )
+    if batch.returncode != 0:
+        message = batch.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(message or "git cat-file --batch failed")
+
+    data = batch.stdout
+    offset = 0
+    findings: list[tuple[str, int, str]] = []
+    while offset < len(data):
+        header_end = data.find(b"\n", offset)
+        if header_end < 0:
+            break
+        header = data[offset:header_end].decode("ascii", errors="replace").split()
+        offset = header_end + 1
+        if len(header) != 3 or header[1] != "blob":
+            continue
+        try:
+            size = int(header[2])
+        except ValueError:
+            break
+        blob = data[offset:offset + size]
+        offset += size + 1  # cat-file adds one newline after each blob payload.
+        if size > MAX_FILE_BYTES or b"\x00" in blob:
+            continue
+        try:
+            text = blob.decode("utf-8")
+        except UnicodeError:
+            continue
+        path = objects.get(header[0], "unknown-path")
+        for line_number, label in scan_text(text):
+            findings.append((f"git-history:{path}", line_number, label))
+    return sorted(set(findings))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", nargs="?", default=".", help="directory to scan")
     parser.add_argument("--fail-on-findings", action="store_true", help="return exit code 1 when findings exist")
+    parser.add_argument("--git-history", action="store_true", help="also scan all reachable Git history blobs")
     args = parser.parse_args()
     root = Path(args.path).resolve()
     if not root.is_dir():
         print(f"error: not a directory: {root}", file=sys.stderr)
         return 2
-    findings = scan_path(root)
+
+    findings: list[tuple[str, int, str]] = [
+        (str(path), line, label) for path, line, label in scan_path(root)
+    ]
+    if args.git_history:
+        try:
+            findings.extend(scan_git_history(root))
+        except RuntimeError as error:
+            print(f"error: Git history scan failed: {error}", file=sys.stderr)
+            return 2
+
     if findings:
         print("Potential secrets found (values intentionally hidden):")
-        for path, line, label in findings:
+        for path, line, label in sorted(set(findings)):
             print(f"  {path}:{line}: {label}")
     else:
         print("Secret scan passed: no configured high-confidence patterns found.")
