@@ -24,6 +24,7 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/SUPABASE_PROVIDER_ROLES.md` — isolated identity/RLS and trusted provider-approval foundation.
 - `docs/BOOKING_IDEMPOTENCY.md` — implemented booking retry/concurrency contract and remaining client work.
 - `docs/BOOKING_COMMISSION_DATABASE.md` — tested booking and immutable 15% commission migration.
+- `docs/BOOKING_LIFECYCLE.md` — provider-authorized booking state transitions and append-only event audit.
 - `docs/COMMISSION_MODEL.md` — approved IDR add-on commission rule and rounding examples.
 - `docs/PAYMENT_WEBHOOK_CONTRACT.md` — provider-neutral payment and webhook requirements; no provider is connected.
 - `docs/WALLET_LEDGER.md` — immutable ledger and settlement design; not implemented.
