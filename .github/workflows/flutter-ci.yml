@@ -21,8 +21,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
+      - name: Checkout full history for secret scanning
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -33,7 +35,7 @@ jobs:
         run: python -m unittest discover -s scripts/tests -v
 
       - name: Scan repository for high-confidence secrets
-        run: python scripts/security_scan.py . --fail-on-findings
+        run: python scripts/security_scan.py . --fail-on-findings --git-history
 
       - name: Compile maintenance scripts
         run: python -m compileall -q scripts
