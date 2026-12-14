@@ -1,75 +1,44 @@
-# Booking idempotency design
+# Booking idempotency
 
-Status: design specification. This document is not a migration and must be reconciled with the latest schema before implementation.
+**Status: database foundation implemented and tested; Flutter integration and availability/lifecycle work remain open.**
 
-## Problem
+The implementation is in `supabase/migrations/20261214000200_kerdo_booking_idempotency_commission.sql`. It deliberately uses the isolated `kerdo_` namespace until the authoritative Windows application and existing schema can be reconciled.
 
-A mobile request can succeed in the database while the response is lost due to a timeout, connection drop, app suspension, or retry. Retrying the same checkout must not create a second booking.
+## Implemented database contract
 
-A disabled button in Flutter is not idempotency. The database boundary must enforce uniqueness.
+- `kerdo_private.booking_requests` stores one unique idempotency key per authenticated customer, a SHA-256 request fingerprint, and the resulting booking ID. RLS is enabled and direct client privileges are revoked.
+- `public.kerdo_create_booking(...)` derives the customer from `auth.uid()`; it does not accept customer ID, provider status, price, commission, or payment status from the client.
+- The RPC validates request fields, fingerprints normalized service/schedule/address/notes, and locks the customer/key request row. A changed payload with the same key is rejected.
+- The service listing is re-read and locked while the provider owner, verified status, active state, and authoritative price are checked.
+- The fee is calculated on the server as 1,500 basis points (15%) using integer IDR and nearest-rupiah half-up rounding. The booking persists an immutable service-price, fee-rate, fee-amount, customer-total, and currency snapshot.
+- A retry returns the original booking ID and original price snapshot, including after a listing price change.
 
-## Request contract
+## Client request contract
 
-- Client generates one unpredictable UUID idempotency key for one deliberate booking submission.
-- The client reuses that exact key for retries of the same submission.
-- The client generates a new key only when the user deliberately starts a new booking attempt.
-- The key is scoped to the authenticated customer, not globally trusted as an identity.
-- The client never supplies authoritative price, fee, provider verification, or payment state.
+When the Flutter source is imported, the booking repository must:
 
-## Suggested schema
+1. Generate one unpredictable UUID idempotency key for each deliberate booking submission.
+2. Reuse the same key for retries of that unchanged submission after timeouts, app suspension, or network failure.
+3. Generate a new key only when the customer starts a new booking attempt.
+4. Call the server-owned RPC; never insert directly into the booking table or submit authoritative money/provider/payment fields.
+5. Preserve a safe retry state until the server returns the original or newly created booking ID.
 
-Prefer a dedicated private request table so existing bookings can be upgraded without forcing legacy rows to have a key immediately:
+A disabled button alone is not idempotency.
 
-    create table public.booking_requests (
-      customer_user_id uuid not null references auth.users(id) on delete cascade,
-      idempotency_key uuid not null,
-      request_fingerprint text not null,
-      booking_id uuid unique references public.bookings(id) on delete restrict,
-      created_at timestamptz not null default now(),
-      primary key (customer_user_id, idempotency_key)
-    );
+## Verified test evidence
 
-This is a design sketch, not a ready-to-run migration. Confirm actual FK ownership and schema naming against the authoritative project before use.
+The disposable local Supabase database CI at [run 49284704869](https://github.com/dewallse1998/KERDO/actions/runs/49284704869) applied both migrations, passed SQL lint, and passed 47/47 pgTAP assertions. The separate concurrency test released 12 independent authenticated PostgreSQL sessions simultaneously using the same customer/key/payload; every session returned one booking ID, and only one booking/request row was stored with the Rp75.000 + Rp11.250 = Rp86.250 snapshot.
 
-The table must not be directly readable or writable by anon or authenticated. RLS should be enabled with no client policies, table privileges revoked, and access performed only inside a narrowly scoped trusted RPC.
+Tests also cover first submission, same-key replay, changed-payload conflict, customer isolation, listing-price changes, verified-provider checks, direct-write denial, RLS participant reads, and half-up rounding.
 
-## Transaction algorithm
+## Explicit scope limitations
 
-Inside one database transaction:
+This database foundation does **not** yet implement:
 
-1. Derive the customer from auth.uid(); never accept customer identity as an input.
-2. Validate the key and normalize user inputs consistently.
-3. Compute a deterministic request fingerprint from client-controlled intent only: service ID, UTC schedule instant, normalized address, and normalized notes.
-4. Insert (customer_user_id, key, fingerprint) with ON CONFLICT DO NOTHING.
-5. Select the matching row FOR UPDATE. The unique constraint serializes concurrent submissions for the same customer/key.
-6. If the stored fingerprint differs, reject the request as an idempotency conflict.
-7. If booking_id is already set, return that original booking ID. Do not re-price or create another booking.
-8. Otherwise, re-read the active service, verified provider, category state, and authoritative price from the database; validate availability and schedule; calculate fee and total server-side.
-9. Create the booking and booking event.
-10. Store the resulting booking ID on the request row and return it.
+- Capacity or availability-slot reservation; two distinct keys can still compete for the same time slot.
+- Provider acceptance, booking events, in-progress/completed states, cancellation, refunds, disputes, or other lifecycle transitions.
+- Flutter RPC integration, Dart/SQL parity, or end-to-end booking UX.
+- Reconciliation with the unavailable Windows source or a hosted Supabase schema.
+- Payment intents, verified provider webhooks, wallet ledger postings, or payouts.
 
-The request row and booking must be written in the same transaction. If booking creation fails, the request reservation must roll back as well. Avoid a permanently committed processing row without an expiry/recovery design.
-
-## Fingerprint rules
-
-- Include all normalized fields that define the requested booking.
-- Do not include a client-supplied price or fee; these are never trusted.
-- Do not include a server-read service price in the request fingerprint. A retry after a lost response must return the original booking snapshot even if the provider changes the listing price later.
-- Reusing the key with different schedule/address/notes/service must fail.
-- Use canonical UTC formatting and a documented normalization rule to avoid accidental hash differences.
-
-## Required tests
-
-- First submission creates one booking.
-- Same key + same payload returns the original booking ID.
-- Same key + changed payload is rejected.
-- Two concurrent same-key submissions create exactly one booking.
-- A timeout followed by a retry returns the original booking.
-- Same key under a different customer is a separate scope.
-- Changing service price after the first booking does not rewrite the original snapshot.
-- A failing insert rolls back the request reservation and booking atomically.
-- RLS and grants prevent direct access to the request table.
-
-## Acceptance
-
-Idempotency is complete only after these tests pass against a disposable PostgreSQL/Supabase database, including the concurrency case. Unit tests around a mock store are not database proof.
+Do not deploy these isolated migrations to a hosted or production database before source/schema reconciliation and a separately reviewed migration plan.

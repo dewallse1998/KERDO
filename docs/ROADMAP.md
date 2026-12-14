@@ -1,59 +1,66 @@
 # Kerdo roadmap
 
-The roadmap is ordered by dependency and risk. Status must be updated only from executable evidence.
+The roadmap is ordered by dependency and risk. Status is based on repository evidence, not plans or UI mockups.
 
-## Milestone 0 — Repository and source baseline
-- [ ] Import authoritative Flutter source from the Windows workspace.
-- [x] Prepare GitHub collaboration instructions, security scanning, and backend design specifications while waiting for Codex.
-- [x] Verify 10 scanner tests and full reachable Git-history scan in GitHub Actions.
-- [x] Add and locally self-test a 5-case Flutter/Android/Supabase source-layout preflight; wire it into Flutter CI.
-- [ ] Preserve local changes and history; do not overwrite without a clean backup.
-- [ ] Confirm package name, app version, minimum/target SDK, dependencies, and migration order.
-- [ ] Run baseline format, analyze, tests, and debug build.
-- [ ] Record exact results and artifacts.
+## Milestone 0 — Repository and authoritative source
+
+- [x] Establish the public collaboration repository, engineering guardrails, handoff instructions, and secret scanning.
+- [x] Add Flutter source-presence guard and repository hygiene CI.
+- [x] Add and test the Flutter/Android/Supabase structural preflight.
+- [x] Merge current GitHub Actions dependency updates (#10–#12).
+- [ ] Inspect and back up the existing Windows workspace, including Git status, branch, remotes, history, and untracked files.
+- [ ] Import the authoritative Windows Flutter source without overwriting local work or importing secrets.
+- [ ] Confirm package name, app version, minimum/target SDK, dependencies, Android project layout, and migration history.
+- [ ] Run Flutter dependency resolution, format, analyze, Dart tests, debug APK build, and record the real results.
 
 ## Milestone 1 — Identity and provider trust
-- [ ] Align implementation with docs/SUPABASE_AUTH_DATA_INTEGRATION.md.
-- [ ] Supabase Auth sign-up/sign-in, session refresh, sign-out, password reset.
-- [ ] Define customer/provider/admin role model.
-- [ ] Provider onboarding and verification workflow.
-- [ ] Enforce role transitions through trusted server-side logic.
-- [ ] RLS tests for cross-user isolation and privilege escalation.
+
+- [x] Add namespaced Supabase profile, private role, provider application, and verified-provider tables.
+- [x] Prevent client role self-promotion and restrict provider approval to a trusted administrator RPC.
+- [x] Validate the migration on disposable local Supabase: SQL lint clean and 21/21 pgTAP assertions.
+- [x] Review the current provider-role migration's grants, RLS, SECURITY DEFINER search paths, and tests in `docs/SUPABASE_MIGRATION_SECURITY_REVIEW.md`.
+- [ ] Reconcile the isolated `kerdo_` schema with the authoritative Windows app and hosted development schema.
+- [ ] Connect real Flutter Supabase Auth, session lifecycle, profile, and provider onboarding.
+- [ ] Test role boundaries through real authenticated app users and end-to-end flows.
 
 ## Milestone 2 — Service catalog
-- [ ] Provider-owned service listings and pricing.
-- [ ] Category browsing, search, filters, availability, and detail.
-- [ ] Server-authoritative listing visibility and ownership.
-- [ ] Image upload/storage policy and validation.
+
+- [x] Add the namespaced service-listing foundation with verified-provider ownership and public-active/owner visibility rules.
+- [ ] Connect real catalog/category/service reads and provider listing management to Flutter repositories.
+- [ ] Add category browsing, search, filters, detail, and availability presentation.
+- [ ] Define and implement image storage, upload policy, and validation.
 
 ## Milestone 3 — Booking and commission
-- [x] Approve commission add-on rule: customer total = service price + 15% fee (server authoritative).
-- [x] Add reference integer-IDR commission calculator and 9 unit tests for rounding, add-on behavior, invalid inputs, and BIGINT overflow.
-- [ ] Implement database idempotency as described in docs/BOOKING_IDEMPOTENCY.md.
-- [ ] Explicit pricing contract: base price, platform fee (15%), customer total, provider payable, rounding.
-- [ ] Idempotent booking creation with a client request key and database uniqueness.
-- [ ] Atomic validation of service availability and price snapshot.
-- [ ] Booking state machine, cancellation/refund rules, and audit trail.
-- [ ] Tests for replay, concurrency, price tampering, and unauthorized access.
+
+- [x] Approve the 15% add-on commission rule: customer total = provider service price + platform fee.
+- [x] Add integer-IDR fee calculation with nearest-rupiah half-up rounding and database overflow protection.
+- [x] Add customer-scoped idempotency keys, request fingerprints, immutable price/fee/total snapshots, and the server-owned `kerdo_create_booking(...)` RPC.
+- [x] Validate the two migrations on disposable local Supabase: SQL lint clean and 47/47 pgTAP assertions.
+- [x] Verify the same-key race with 12 independent authenticated PostgreSQL sessions; exactly one booking ID was returned.
+- [ ] Connect the actual Flutter booking flow to `kerdo_create_booking` and prove Dart/SQL display-calculation parity.
+- [ ] Add capacity/availability-slot locking and transactional reservation.
+- [ ] Define and implement provider acceptance, fulfillment, completion, cancellation, refund, dispute, and invalid-transition rules.
+- [ ] Verify the complete booking journey and adversarial client inputs through the real app.
 
 ## Milestone 4 — Payment and wallet
-- [ ] Implement provider webhook contract in docs/PAYMENT_WEBHOOK_CONTRACT.md.
-- [ ] Implement balanced immutable ledger per docs/WALLET_LEDGER.md.
-- [ ] Select payment provider and sandbox.
-- [ ] Backend creates payment intent/order; never trust amount from client alone.
-- [ ] Verify webhook signature, event freshness/replay, merchant, reference, amount, and currency.
-- [ ] Idempotent webhook processing and reconciliation.
-- [ ] Immutable wallet ledger, transactional entries, and reconciliation tests.
-- [ ] Keep real transfers/payouts disabled until compliance and provider requirements are met.
+
+- [ ] Select the initial payment provider and sandbox methods.
+- [ ] Build a mock-only payment adapter that cannot represent production payment.
+- [ ] Create payment intents from server-owned booking totals; do not trust client amount or paid state.
+- [ ] Implement provider-specific raw-body signature verification, merchant/environment/reference/amount/currency reconciliation, replay protection, and webhook inbox after provider selection.
+- [ ] Test duplicate, invalid, stale, wrong-amount, wrong-currency, and out-of-order events in sandbox.
+- [ ] Implement immutable double-entry ledger postings and reconciliation only after payment and payout rules are approved.
+- [ ] Keep real transfers and withdrawals disabled until provider, compliance, and operational approval are complete.
 
 ## Milestone 5 — Quality and release
+
 - [ ] Complete customer and provider end-to-end flows.
-- [ ] Accessibility, offline/error states, performance, and crash checks.
-- [ ] Device/emulator installation and startup tests.
-- [ ] Release build and secure signing outside source control.
-- [ ] Privacy policy, terms, support, operational monitoring, backups, and incident response.
-- [ ] Production readiness review and staged rollout.
+- [ ] Add accessibility, offline/error states, performance, and crash checks.
+- [ ] Validate Android install/startup on a device or emulator.
+- [ ] Create and secure release signing outside source control.
+- [ ] Complete privacy policy, terms, support, monitoring, backups, and incident response.
+- [ ] Complete production readiness review and staged rollout.
 
 ## Definition of done
 
-A milestone requires implementation, tests actually executed in an appropriate environment, reviewed security boundaries, and documentation. A mock or local-only feature is not production-ready.
+A milestone requires implementation, tests actually executed in an appropriate environment, reviewed security boundaries, and synchronized documentation. A mock, reference model, local-only feature, or CI job with app steps skipped is not production-ready.
