@@ -67,7 +67,7 @@ jobs:
           {
             echo "## Flutter validation skipped"
             echo
-            echo "No `pubspec.yaml` was found at the repository root."
+            echo 'No `pubspec.yaml` was found at the repository root.'
             echo "This run validates the repository workflow only; it is **not** a Flutter analyze/test/build pass."
             echo "Import the authoritative Flutter source to activate app validation."
           } >> "$GITHUB_STEP_SUMMARY"
