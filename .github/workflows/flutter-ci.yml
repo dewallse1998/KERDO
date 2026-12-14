@@ -105,7 +105,7 @@ jobs:
 
       - name: Upload debug APK
         if: steps.source.outputs.present == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kerdo-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
