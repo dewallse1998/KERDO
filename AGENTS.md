@@ -45,6 +45,7 @@ Build Kerdo into a secure, usable Android-first service marketplace. The product
 ## Local verification commands
 
 For a Flutter app (only when `pubspec.yaml` exists):
+- `python scripts/verify_flutter_project.py .`
 - `flutter pub get`
 - `dart format --output=none --set-exit-if-changed .`
 - `flutter analyze`
