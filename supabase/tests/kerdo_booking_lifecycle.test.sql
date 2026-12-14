@@ -1,6 +1,6 @@
 begin;
 
-select plan(32);
+select plan(33);
 
 select has_table('public', 'kerdo_booking_events', 'append-only booking event table exists');
 select has_column('public', 'kerdo_bookings', 'updated_at', 'booking update timestamp exists');
