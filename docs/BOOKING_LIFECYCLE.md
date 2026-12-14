@@ -1,6 +1,6 @@
 # Kerdo booking lifecycle
 
-**Status: implementation added on branch `feat/booking-lifecycle-state-machine`; acceptance awaits CI and review.**
+**Status: CI-verified repository foundation; merge still pending.**
 
 Migration: `supabase/migrations/20261214000300_kerdo_booking_lifecycle.sql`  
 pgTAP: `supabase/tests/kerdo_booking_lifecycle.test.sql`
