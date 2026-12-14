@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Small stdlib-only secret scanner for the public Kerdo repository.
+"""Stdlib-only high-confidence secret scanner for the public Kerdo repository.
 
 Reports file and line numbers only; secret values are never printed.
-This is defense in depth, not a substitute for GitHub secret scanning.
+Scans the current working tree only. It does not inspect Git history and is
+defense in depth, not a substitute for GitHub secret scanning or rotation.
 """
 from __future__ import annotations
-
 import argparse
 import base64
 import json
@@ -15,39 +15,48 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-SKIP_DIRS = {
-    ".git", ".dart_tool", ".idea", ".pytest_cache", ".venv", "venv",
-    "node_modules", "build", "dist", "coverage", ".gradle", "Pods", "__pycache__",
-}
-SKIP_SUFFIXES = {
-    ".apk", ".aab", ".jar", ".class", ".so", ".dll", ".exe", ".png",
-    ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".pdf", ".zip", ".7z",
-    ".mp4", ".mov", ".woff", ".woff2", ".ttf", ".otf",
-}
+SKIP_DIRS = {".git", ".dart_tool", ".idea", ".pytest_cache", ".venv", "venv", "node_modules", "build", "dist", "coverage", ".gradle", "Pods", "__pycache__"}
+SKIP_SUFFIXES = {".apk", ".aab", ".jar", ".class", ".so", ".dll", ".exe", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".pdf", ".zip", ".7z", ".mp4", ".mov", ".woff", ".woff2", ".ttf", ".otf"}
 MAX_FILE_BYTES = 5 * 1024 * 1024
 
 PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("private-key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
     ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})\b")),
+    ("gitlab-token", re.compile(r"\bglpat-[A-Za-z0-9_-]{20,}\b")),
+    ("aws-access-key", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
+    ("slack-token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
+    ("npm-token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
+    ("pypi-token", re.compile(r"\bpypi-[A-Za-z0-9_-]{30,}\b")),
+    ("google-api-key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
     ("stripe-secret", re.compile(r"\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b")),
+    ("stripe-webhook-secret", re.compile(r"\bwhsec_[A-Za-z0-9]{20,}\b")),
     ("supabase-secret-key", re.compile(r"\bsb_secret_[A-Za-z0-9_-]{20,}\b")),
-    (
-        "sensitive-assignment",
-        re.compile(
-            r"(?i)\b(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_DB_PASSWORD|"
-            r"STRIPE_SECRET_KEY|PAYMENT_SECRET_KEY|WEBHOOK_SECRET|DATABASE_URL)"
-            r"\s*[:=]\s*['\"]?([^\s'\"<>]{8,})"
-        ),
-    ),
+    ("sensitive-assignment", re.compile(
+        r"(?i)\b(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD|"
+        r"STRIPE_SECRET_KEY|PAYMENT_SECRET_KEY|WEBHOOK_SECRET|DATABASE_URL|"
+        r"AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|ANDROID_KEYSTORE_PASSWORD|"
+        r"KEYSTORE_PASSWORD|PRIVATE_SIGNING_KEY)"
+        r"\s*[:=]\s*['\"]?([^\s'\"<>]{8,})"
+    )),
 )
-PLACEHOLDERS = {
-    "your_secret_here", "replace_me", "changeme", "example_secret",
-    "<redacted>", "placeholder", "xxxxxxxx", "your-key-here",
-}
+PLACEHOLDERS = {"your_secret_here", "replace_me", "changeme", "example_secret", "<redacted>", "placeholder", "xxxxxxxx", "your-key-here"}
+
+
+def _looks_like_placeholder(value: str) -> bool:
+    normalized = value.strip().strip("'\";,")
+    lowered = normalized.lower()
+    return (
+        lowered in PLACEHOLDERS
+        or normalized.startswith("$" + "{")
+        or normalized.startswith("$")
+        or normalized.startswith("%")
+        or normalized.startswith("<")
+        or lowered.startswith("your_")
+        or lowered.startswith("example_")
+    )
 
 
 def _looks_like_service_role_jwt(candidate: str) -> bool:
-    """Detect legacy Supabase JWTs whose payload explicitly says role=service_role."""
     parts = candidate.split(".")
     if len(parts) != 3:
         return False
@@ -86,13 +95,11 @@ def scan_text(text: str) -> list[tuple[int, str]]:
             if not match:
                 continue
             if label == "sensitive-assignment":
-                value = match.group(1).strip("\'\";,")
-                if value.lower() in PLACEHOLDERS or value.startswith("$" + "{") or value.startswith("<"):
+                value = match.group(1)
+                if _looks_like_placeholder(value):
                     continue
                 if _looks_like_service_role_jwt(value):
                     findings.append((line_number, "supabase-service-role-jwt"))
-                elif "service_role" in line.lower() and value.count(".") == 2:
-                    findings.append((line_number, "supabase-service-role-value"))
                 else:
                     findings.append((line_number, label))
             else:
