@@ -29,6 +29,7 @@ The repository is intentionally public by owner instruction. That does not autho
 - Verify `pubspec.yaml`, `lib/`, `test/`, `android/`, `supabase/migrations/`, and SQL tests exist.
 - Compare the local source's documented version with the previously reported 0.2.0+4 debug APK, but inspect actual pubspec/build configuration instead of assuming they match.
 - Run `python scripts/security_scan.py . --fail-on-findings --git-history` from a full clone before pushing/importing files.
+- Run `python scripts/verify_flutter_project.py .` to validate the Android/Flutter/test/Supabase layout.
 - Run baseline `flutter pub get`, format check, `flutter analyze`, `flutter test`, and debug build.
 - Record command output, exit codes, and exact test count.
 - Inspect all migrations and security tests before applying them to a disposable local/dev database.
