@@ -5,6 +5,7 @@ The roadmap is ordered by dependency and risk. Status must be updated only from 
 ## Milestone 0 — Repository and source baseline
 - [ ] Import authoritative Flutter source from the Windows workspace.
 - [x] Prepare GitHub collaboration instructions, security scanning, and backend design specifications while waiting for Codex.
+- [x] Verify 10 scanner tests and full reachable Git-history scan in GitHub Actions.
 - [ ] Preserve local changes and history; do not overwrite without a clean backup.
 - [ ] Confirm package name, app version, minimum/target SDK, dependencies, and migration order.
 - [ ] Run baseline format, analyze, tests, and debug build.
