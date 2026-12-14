@@ -15,7 +15,8 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [x] Dependabot PRs #10, #11, and #12 merged after their rebased CI checks passed (checkout v7, setup-python v7, and upload-artifact v7).
 - [x] Domain reference models and 20 associated tests added for provider verification, booking idempotency, and ledger posting invariants.
 - [ ] Flutter application source imported and audited.
-- [ ] Supabase identity/provider-role migration reviewed against the authoritative Windows and hosted schemas.
+- [x] Isolated Supabase identity/provider-role migration added and validated on a clean local stack.
+- [ ] Supabase identity/provider-role migration reconciled against the authoritative Windows and hosted schemas.
 - [ ] CI run completed against actual app source.
 
 ## Previously reported local Codex results (not independently verified here)
@@ -47,11 +48,13 @@ These are historical owner-supplied reports, not evidence of the current content
 - The commission calculator, booking idempotency design, Supabase Auth/data integration plan, webhook contract, wallet ledger design, and domain reference tests are implementation aids, not production backend features.
 - The repository security scanner checks configured high-confidence private-key and common GitHub/GitLab/AWS/Slack/npm/PyPI/Google/Stripe/Supabase token patterns, scans current files and reachable Git-history blobs, skips large/binary/generated files, and never prints detected values. It is not a guarantee against every possible secret and does not replace GitHub secret scanning or credential rotation.
 
-## Current review branch
+## Supabase provider-role foundation (merged)
 
-- Branch `work/supabase-provider-role-foundation` contains an isolated, namespaced Supabase identity/provider-role migration, an initial pgTAP security test, a Supabase CLI config, and a dedicated database CI workflow. The branch is intended for review only; do not deploy it to a hosted or production database before schema reconciliation.
-- The migration introduces `kerdo_profiles`, private `kerdo_private.user_roles`, `kerdo_provider_applications`, and `kerdo_provider_accounts`. Client role self-promotion is blocked; only a trusted administrator RPC can approve provider status.
-- Database CI is expected to apply the migration and run 21 pgTAP assertions. This run is pending until the branch is pushed and its pull request is opened.
+- PR #13 was merged into `KERDO` as commit `4168f2321c9ff98a3f97882e37bb30a42f99f6b3`.
+- The isolated migration introduces `kerdo_profiles`, private `kerdo_private.user_roles`, `kerdo_provider_applications`, and `kerdo_provider_accounts`. Client role self-promotion is blocked; only the trusted administrator RPC can approve provider status.
+- Verified on a clean local Supabase stack in [database CI run 49281816032](https://github.com/dewallse1998/KERDO/actions/runs/49281816032): migration applied, `supabase db lint --level error --fail-on error` reported no schema errors, and pgTAP passed 21/21 assertions.
+- [Flutter CI run 49281816048](https://github.com/dewallse1998/KERDO/actions/runs/49281816048) passed repository hygiene and secret scanning; Flutter application checks were skipped because the authoritative Flutter source is still absent.
+- This merge adds schema files to the repository only. No hosted or production Supabase database was changed. Reconcile the prefixed schema with the authoritative Windows source and hosted development schema before deployment or app integration.
 
 ## Current blockers
 
