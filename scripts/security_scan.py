@@ -181,14 +181,17 @@ def scan_git_history(root: Path) -> list[tuple[str, int, str]]:
             break
         header = data[offset:header_end].decode("ascii", errors="replace").split()
         offset = header_end + 1
-        if len(header) != 3 or header[1] != "blob":
+        if len(header) != 3:
             continue
         try:
             size = int(header[2])
         except ValueError:
             break
-        blob = data[offset:offset + size]
-        offset += size + 1  # cat-file adds one newline after each blob payload.
+        object_payload = data[offset:offset + size]
+        offset += size + 1  # Advance past every object, including trees and commits.
+        if header[1] != "blob":
+            continue
+        blob = object_payload
         if size > MAX_FILE_BYTES or b"\x00" in blob:
             continue
         try:
