@@ -42,6 +42,10 @@ At booking creation, persist:
 
 Later changes to the service price or platform fee must not mutate old booking amounts.
 
+## Executable reference and tests
+
+The repository includes `scripts/commission_model.py` as a standard-library-only reference implementation and `scripts/tests/test_commission_model.py` as its test suite. This is a test oracle for parity; it is not a production checkout service and does not replace server/database calculations.
+
 ## Test vectors
 
 | Service price | Fee 15% | Customer total |
