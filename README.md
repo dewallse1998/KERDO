@@ -30,7 +30,9 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `docs/DECISIONS.md` — product decisions requiring owner input.
 - `docs/CODEX_HANDOFF.md` — safe local Codex synchronization and handoff.
 - `scripts/security_scan.py` — stdlib-only high-confidence secret scanner for the public workspace.
+- `scripts/commission_model.py` — reference implementation of approved IDR add-on commission math (test oracle only).
 - `scripts/tests/test_security_scan.py` — regression tests for the scanner.
+- `scripts/tests/test_commission_model.py` — commission rounding, add-on, and signed-BIGINT boundary tests.
 - `.github/workflows/flutter-ci.yml` — repository hygiene and Flutter validation workflow.
 - `.github/dependabot.yml` — weekly GitHub Actions and pub dependency update checks.
 
