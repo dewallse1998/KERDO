@@ -4,12 +4,14 @@ The roadmap is ordered by dependency and risk. Status must be updated only from 
 
 ## Milestone 0 — Repository and source baseline
 - [ ] Import authoritative Flutter source from the Windows workspace.
+- [x] Prepare GitHub collaboration instructions, security scanning, and backend design specifications while waiting for Codex.
 - [ ] Preserve local changes and history; do not overwrite without a clean backup.
 - [ ] Confirm package name, app version, minimum/target SDK, dependencies, and migration order.
 - [ ] Run baseline format, analyze, tests, and debug build.
 - [ ] Record exact results and artifacts.
 
 ## Milestone 1 — Identity and provider trust
+- [ ] Align implementation with docs/SUPABASE_AUTH_DATA_INTEGRATION.md.
 - [ ] Supabase Auth sign-up/sign-in, session refresh, sign-out, password reset.
 - [ ] Define customer/provider/admin role model.
 - [ ] Provider onboarding and verification workflow.
@@ -23,6 +25,8 @@ The roadmap is ordered by dependency and risk. Status must be updated only from 
 - [ ] Image upload/storage policy and validation.
 
 ## Milestone 3 — Booking and commission
+- [x] Approve commission add-on rule: customer total = service price + 15% fee (server authoritative).
+- [ ] Implement database idempotency as described in docs/BOOKING_IDEMPOTENCY.md.
 - [ ] Explicit pricing contract: base price, platform fee (15%), customer total, provider payable, rounding.
 - [ ] Idempotent booking creation with a client request key and database uniqueness.
 - [ ] Atomic validation of service availability and price snapshot.
@@ -30,6 +34,8 @@ The roadmap is ordered by dependency and risk. Status must be updated only from 
 - [ ] Tests for replay, concurrency, price tampering, and unauthorized access.
 
 ## Milestone 4 — Payment and wallet
+- [ ] Implement provider webhook contract in docs/PAYMENT_WEBHOOK_CONTRACT.md.
+- [ ] Implement balanced immutable ledger per docs/WALLET_LEDGER.md.
 - [ ] Select payment provider and sandbox.
 - [ ] Backend creates payment intent/order; never trust amount from client alone.
 - [ ] Verify webhook signature, event freshness/replay, merchant, reference, amount, and currency.
