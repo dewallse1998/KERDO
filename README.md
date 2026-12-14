@@ -39,6 +39,8 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - `scripts/commission_model.py` — commission calculator used as a reference test oracle, not the production checkout path.
 - `scripts/domain_invariants.py` — storage-agnostic reference tests, not production integrations.
 - `scripts/test_booking_idempotency_concurrency.py` — 12-session PostgreSQL race test used by Supabase CI.
+- `scripts/payment_sandbox.py` — local-only in-memory mock payment/webhook verifier (test harness only).
+- `docs/PAYMENT_SANDBOX.md` — mock sandbox limits and the requirements for a selected provider's real integration.
 - `scripts/tests/` — repository maintenance and domain regression tests.
 - `.github/workflows/flutter-ci.yml` — repository hygiene plus conditional Flutter validation.
 - `.github/workflows/supabase-db-tests.yml` — local Supabase migration, pgTAP, and concurrency CI.
