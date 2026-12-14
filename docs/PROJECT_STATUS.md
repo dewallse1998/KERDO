@@ -15,6 +15,7 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [x] Dependabot PRs #10, #11, and #12 merged after their rebased CI checks passed (checkout v7, setup-python v7, and upload-artifact v7).
 - [x] Domain reference models and 20 associated tests added for provider verification, booking idempotency, and ledger posting invariants.
 - [ ] Flutter application source imported and audited.
+- [ ] Supabase identity/provider-role migration reviewed against the authoritative Windows and hosted schemas.
 - [ ] CI run completed against actual app source.
 
 ## Previously reported local Codex results (not independently verified here)
@@ -45,6 +46,12 @@ These are historical owner-supplied reports, not evidence of the current content
 - A static audit of the earlier v0.2.4+8 archive is recorded in docs/LEGACY_SNAPSHOT_AUDIT.md. Its findings must be revalidated against the latest Windows source before app-level code changes.
 - The commission calculator, booking idempotency design, Supabase Auth/data integration plan, webhook contract, wallet ledger design, and domain reference tests are implementation aids, not production backend features.
 - The repository security scanner checks configured high-confidence private-key and common GitHub/GitLab/AWS/Slack/npm/PyPI/Google/Stripe/Supabase token patterns, scans current files and reachable Git-history blobs, skips large/binary/generated files, and never prints detected values. It is not a guarantee against every possible secret and does not replace GitHub secret scanning or credential rotation.
+
+## Current review branch
+
+- Branch `work/supabase-provider-role-foundation` contains an isolated, namespaced Supabase identity/provider-role migration, an initial pgTAP security test, a Supabase CLI config, and a dedicated database CI workflow. The branch is intended for review only; do not deploy it to a hosted or production database before schema reconciliation.
+- The migration introduces `kerdo_profiles`, private `kerdo_private.user_roles`, `kerdo_provider_applications`, and `kerdo_provider_accounts`. Client role self-promotion is blocked; only a trusted administrator RPC can approve provider status.
+- Database CI is expected to apply the migration and run 21 pgTAP assertions. This run is pending until the branch is pushed and its pull request is opened.
 
 ## Current blockers
 

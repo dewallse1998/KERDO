@@ -25,6 +25,7 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - docs/PAYMENT_WEBHOOK_CONTRACT.md — provider-neutral secure payment contract.
 - docs/WALLET_LEDGER.md — immutable ledger and settlement design.
 - docs/SUPABASE_AUTH_DATA_INTEGRATION.md — Auth-to-data repository integration plan.
+- docs/SUPABASE_PROVIDER_ROLES.md — isolated Supabase identity/RLS and trusted provider-approval migration.
 - docs/DOMAIN_REFERENCE_MODELS.md — limits and behavior of executable domain test oracles.
 - docs/LEGACY_SNAPSHOT_AUDIT.md — findings from the earlier v0.2.4+8 snapshot; revalidate after current source import.
 - docs/DATABASE_TESTING.md — Supabase migration and RLS test plan.
@@ -36,6 +37,7 @@ Kerdo is an Android-first marketplace for on-demand services. Customers discover
 - scripts/domain_invariants.py — provider authorization, booking idempotency, and ledger reference oracles (not production integrations).
 - scripts/tests/ — repository maintenance and domain regression tests.
 - .github/workflows/flutter-ci.yml — repository hygiene and Flutter validation workflow.
+- .github/workflows/supabase-db-tests.yml — local Supabase migration and pgTAP CI.
 - .github/dependabot.yml — weekly GitHub Actions and pub dependency update checks.
 
 ## Public workspace and security
