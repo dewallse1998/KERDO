@@ -27,6 +27,7 @@ The roadmap is ordered by dependency and risk. Status must be updated only from 
 
 ## Milestone 3 — Booking and commission
 - [x] Approve commission add-on rule: customer total = service price + 15% fee (server authoritative).
+- [x] Add reference integer-IDR commission calculator and 9 unit tests for rounding, add-on behavior, invalid inputs, and BIGINT overflow.
 - [ ] Implement database idempotency as described in docs/BOOKING_IDEMPOTENCY.md.
 - [ ] Explicit pricing contract: base price, platform fee (15%), customer total, provider payable, rounding.
 - [ ] Idempotent booking creation with a client request key and database uniqueness.
