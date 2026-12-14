@@ -1,12 +1,13 @@
 import base64
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.security_scan import scan_path, scan_text
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from security_scan import scan_git_history, scan_path, scan_text
 
 
 class SecretScanTests(unittest.TestCase):
@@ -63,6 +64,22 @@ class SecretScanTests(unittest.TestCase):
         rendered = "\n".join(f"{line}:{label}" for line, label in scan_text("TOKEN=" + value))
         self.assertNotIn(value, rendered)
         self.assertIn("github-token", rendered)
+
+    def test_scans_removed_secret_from_reachable_git_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.name", "Scanner Test"], check=True)
+            secret_file = root / "history.txt"
+            secret_file.write_text("TOKEN=ghp_" + "C" * 40, encoding="utf-8")
+            subprocess.run(["git", "-C", str(root), "add", "history.txt"], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-m", "add test secret"], check=True, capture_output=True)
+            secret_file.write_text("cleaned\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root), "add", "history.txt"], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-m", "remove test secret"], check=True, capture_output=True)
+            findings = scan_git_history(root)
+            self.assertTrue(any(path == "git-history:history.txt" and label == "github-token" for path, _, label in findings))
 
 
 if __name__ == "__main__":
