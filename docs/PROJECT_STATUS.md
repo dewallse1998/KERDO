@@ -39,16 +39,18 @@ These are historical owner-supplied reports, not evidence of the current content
 ## Repository and automation verification
 
 - The repository is **public by owner instruction** and is intentionally dedicated as the assistant/Codex collaboration workspace for Kerdo. Public visibility is not a blocker. Do not commit secrets, signing keys, production data, or private credentials.
-- Nine open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, payment/webhook, safe Windows Codex synchronization, legacy snapshot audit, real Supabase data repositories, and wallet ledger.
-- GitHub Actions workflow Flutter CI runs repository hygiene and conditionally runs Flutter validation only when root pubspec.yaml exists.
+- Eight active GitHub issues now track the remaining Windows source import/synchronization, app CI baseline, hosted-schema/RLS reconciliation, Flutter booking integration and lifecycle, payment sandbox/webhooks, Supabase app repositories, and the deferred wallet ledger. The completed historical v0.2.4+8 audit was archived in closed issue #7; its findings remain in `docs/LEGACY_SNAPSHOT_AUDIT.md`.
+- GitHub Actions Flutter CI runs repository hygiene and conditionally runs Flutter validation only when root `pubspec.yaml` exists. The skip-summary shell quoting was fixed in PR #15.
 - Dependabot updates for actions/checkout, actions/setup-python, and actions/upload-artifact were reviewed and merged as PRs #10-#12 after their rebased CI checks passed.
 - Verified domain-model commit: [GitHub Actions run 49276061335](https://github.com/dewallse1998/KERDO/actions/runs/49276061335) completed successfully. The repository-hygiene job ran **44 Python unit tests** (10 security-scanner, 9 commission-model, 5 Flutter structural-preflight, and 20 domain-invariant tests); all passed. The scanner checked the working tree and reachable Git history with no configured high-confidence findings, and maintenance scripts compiled successfully.
 - The same workflow run completed its Flutter job, but the project-structure preflight, Flutter SDK setup, dependency install, format, analyze, Dart tests, APK build, and artifact upload steps were all **skipped** because root pubspec.yaml is absent. This is not a Flutter application CI pass or APK build.
 - The new reference helpers in scripts/domain_invariants.py are storage-agnostic test oracles only. They are not connected to Flutter, Supabase, PostgreSQL, payment webhooks, or production wallets.
-- The authoritative Windows Flutter source has not been synced to this repository.
+- The authoritative Windows Flutter source has not been synced to this repository. Issue #6 contains the precise read-only PowerShell checks needed to inspect the existing Windows workspace before a safe import.
 - A static audit of the earlier v0.2.4+8 archive is recorded in docs/LEGACY_SNAPSHOT_AUDIT.md. Its findings must be revalidated against the latest Windows source before app-level code changes.
 - The commission calculator and domain reference helpers are implementation aids. The provider-role and booking migrations are isolated, tested database foundations, but are not connected to the Flutter app or deployed to a hosted database. The payment webhook contract and wallet ledger design remain specifications.
 - The repository security scanner checks configured high-confidence private-key and common GitHub/GitLab/AWS/Slack/npm/PyPI/Google/Stripe/Supabase token patterns, scans current files and reachable Git-history blobs, skips large/binary/generated files, and never prints detected values. It is not a guarantee against every possible secret and does not replace GitHub secret scanning or credential rotation.
+- PR #15 merged as commit `c262099c985362705816dd0a0c964164b8f5b846`: it added the scoped Supabase migration security review, aligned this status document with the tested booking foundation, and fixed a shell-quoting issue in the Flutter CI summary.
+- Post-merge verification on that exact commit: [Flutter/repository CI run 49294830576](https://github.com/dewallse1998/KERDO/actions/runs/49294830576) passed repository hygiene; Flutter analyze/test/build remained skipped because root `pubspec.yaml` is absent. [Supabase database CI run 49294830740](https://github.com/dewallse1998/KERDO/actions/runs/49294830740) passed the migration, SQL lint, pgTAP, and PostgreSQL concurrency jobs.
 
 ## Supabase provider-role foundation (merged)
 
@@ -73,7 +75,7 @@ These are historical owner-supplied reports, not evidence of the current content
 2. Reconcile source version, migrations, tests, and documentation before making app-level changes.
 3. Configure a dedicated Supabase development project and verify project reference/credentials without exposing secrets.
 4. Choose a payment provider and obtain sandbox credentials to implement and test provider-specific webhook verification.
-5. Execute database tests against a disposable Supabase/PostgreSQL environment.
+5. Implement remaining booking availability/lifecycle rules and Flutter-to-SQL parity after the authoritative source and business rules are available.
 6. Connect an Android device/emulator for install and startup validation.
 7. Create and securely store a release signing key outside Git; do not commit it.
 
