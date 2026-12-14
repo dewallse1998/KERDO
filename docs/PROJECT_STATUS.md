@@ -15,6 +15,7 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [x] Dependabot PRs #10, #11, and #12 merged after their rebased CI checks passed (checkout v7, setup-python v7, and upload-artifact v7).
 - [x] Domain reference models and 20 associated tests added for provider verification, booking idempotency, and ledger posting invariants.
 - [ ] Flutter application source imported and audited.
+- [ ] Provider-authorized booking lifecycle migration added on branch `feat/booking-lifecycle-state-machine`; CI validation pending.
 - [x] Booking idempotency and commission migration independently validated in disposable Supabase CI: SQL lint clean, 47/47 pgTAP assertions, and a 12-session PostgreSQL concurrency test.
 - [x] Isolated Supabase identity/provider-role migration added and validated on a clean local stack.
 - [x] Scoped static review of the provider-role and booking migrations recorded in `docs/SUPABASE_MIGRATION_SECURITY_REVIEW.md` (not a hosted-schema or Flutter integration audit).
@@ -68,6 +69,13 @@ These are historical owner-supplied reports, not evidence of the current content
 - The same run executed a real PostgreSQL concurrency check: 12 independent authenticated sessions using the same key returned one booking ID and one Rp75.000 + Rp11.250 = Rp86.250 snapshot.
 - [Flutter CI run 49284704757](https://github.com/dewallse1998/KERDO/actions/runs/49284704757) passed repository hygiene/security checks; Flutter app-specific steps were skipped because the authoritative source and root `pubspec.yaml` are still absent.
 - Migration files are in GitHub only. No hosted or production database was changed. Reconcile the `kerdo_` schema with the latest Windows app and hosted development schema before integrating or deploying.
+
+## Booking lifecycle (in review)
+
+- Branch `feat/booking-lifecycle-state-machine` adds a server-owned transition RPC and append-only event history for provider acceptance/rejection, fulfillment start, and completion.
+- The provider must be the assigned verified provider. Customer and unrelated-provider transitions are denied; repeated requests to the current state are safe no-ops.
+- Cancellation, refund, dispute, customer completion confirmation, payment state, and payout are intentionally excluded pending explicit product/provider rules.
+- See `docs/BOOKING_LIFECYCLE.md`. Do not mark as verified until CI passes.
 
 ## Current blockers
 
