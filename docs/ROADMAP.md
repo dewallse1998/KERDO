@@ -45,7 +45,8 @@ The roadmap is ordered by dependency and risk. Status is based on repository evi
 ## Milestone 4 — Payment and wallet
 
 - [ ] Select the initial payment provider and sandbox methods.
-- [ ] Build a mock-only payment adapter that cannot represent production payment.
+- [ ] Validate the new local-only mock payment/webhook harness in CI; it is in-memory and cannot represent production payment.
+- [ ] Implement a selected provider's official sandbox adapter and server-only intent/webhook integration.
 - [ ] Create payment intents from server-owned booking totals; do not trust client amount or paid state.
 - [ ] Implement provider-specific raw-body signature verification, merchant/environment/reference/amount/currency reconciliation, replay protection, and webhook inbox after provider selection.
 - [ ] Test duplicate, invalid, stale, wrong-amount, wrong-currency, and out-of-order events in sandbox.
