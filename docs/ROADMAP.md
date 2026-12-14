@@ -39,7 +39,7 @@ The roadmap is ordered by dependency and risk. Status is based on repository evi
 - [x] Verify the same-key race with 12 independent authenticated PostgreSQL sessions; exactly one booking ID was returned.
 - [ ] Connect the actual Flutter booking flow to `kerdo_create_booking` and prove Dart/SQL display-calculation parity.
 - [ ] Add capacity/availability-slot locking and transactional reservation.
-- [ ] Verify the new auditable provider-only lifecycle migration in CI (requested → accepted/rejected → in_progress → completed); cancellation, refund, dispute, and payment transitions remain owner/provider-policy gated.
+- [x] Verify provider-only booking lifecycle migration in disposable Supabase CI (requested → accepted/rejected → in_progress → completed), with append-only event history and 33 pgTAP assertions. Cancellation, refund, dispute, and payment transitions remain owner/provider-policy gated.
 - [ ] Verify the complete booking journey and adversarial client inputs through the real app.
 
 ## Milestone 4 — Payment and wallet
