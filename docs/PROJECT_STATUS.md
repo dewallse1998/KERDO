@@ -7,6 +7,7 @@ Last updated: 2026-12-14
 This repository was empty when first inspected through the GitHub connector. The initial commit establishes project instructions, documentation, and CI. The Flutter application source has not yet been imported into this repository.
 
 ## Verified in this repository
+- [x] Public workspace intent documented; repository remains public by owner decision.
 
 - [x] Repository access confirmed for `dewallse1998/KERDO`.
 - [x] Initial documentation and engineering guardrails committed.
@@ -32,14 +33,14 @@ These are historical owner-supplied reports, not evidence of the current content
 ## Repository and automation verification
 
 - The repository is **public by owner instruction** and is intentionally dedicated as the assistant/Codex collaboration workspace for Kerdo. Public visibility is not a blocker. Do not commit secrets, signing keys, production data, or private credentials.
-- Seven open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, payment/webhook, safe Windows Codex synchronization, and revalidation of the earlier v0.2.4+8 snapshot audit.
+- Nine open GitHub issues track source import, CI baseline, Supabase/RLS, booking/commission, payment/webhook, safe Windows Codex synchronization, legacy snapshot audit, real Supabase data repositories, and wallet ledger.
 - GitHub Actions workflow `Flutter CI` is enabled on branch `KERDO` and pull requests.
-- Repository hygiene job previously passed in run [49107304982](https://github.com/dewallse1998/KERDO/actions/runs/49107304982) with 6 scanner tests. The scanner has since been expanded to cover additional provider token formats and reachable Git history; the new tests and full-history workflow require a fresh run.
+- Latest full verification: [GitHub Actions run 49270481596](https://github.com/dewallse1998/KERDO/actions/runs/49270481596) completed successfully. The repository hygiene job ran 10 Python unit tests (all passed), scanned current files and reachable Git history with no configured high-confidence findings, and compiled maintenance scripts successfully.
 - Flutter setup, dependency install, format, analyze, app tests, APK build, and artifact upload remain **skipped** because root `pubspec.yaml` is not present. This is a repository hygiene pass only, not a Flutter test pass.
 - The latest checked tree still contains documentation, workflow files, and repository maintenance scripts; the authoritative Windows Flutter source has not been synced to this repository.
 - A static audit of the earlier v0.2.4+8 archive is recorded in `docs/LEGACY_SNAPSHOT_AUDIT.md`. It flags missing booking idempotency, no wallet ledger schema, Auth not yet connected to app data repositories, and payment webhook backend still absent in that old snapshot. These findings must be revalidated against the latest Windows source before code changes.
 - Added implementation specifications for approved commission math, booking idempotency, Supabase Auth/data repositories, webhook verification, and wallet ledger. These are design documents, not implemented app/backend features.
-- The repository security scanner now checks common GitHub/GitLab/AWS/Slack/npm/PyPI/Google/Stripe/Supabase token patterns and can scan all reachable Git-history blobs. It still cannot guarantee detection of every secret.
+- The repository security scanner checks configured high-confidence private-key and common GitHub/GitLab/AWS/Slack/npm/PyPI/Google/Stripe/Supabase token patterns, scans current files and reachable Git-history blobs, skips large/binary/generated files, and never prints detected values. It is not a guarantee against every possible secret and does not replace GitHub secret scanning or credential rotation.
 - Some earlier workflow runs were cancelled during sequential documentation commits; they are not validation results.
 
 ## Current blockers
