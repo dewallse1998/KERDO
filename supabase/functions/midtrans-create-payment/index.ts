@@ -122,30 +122,14 @@ Deno.serve(async (request: Request) => {
   }
 
   if (open.data?.status === "creating") {
-    const staleBefore = new Date(Date.now() - 90_000).toISOString();
-    const stale = await admin.from("kerdo_payment_intents")
-      .update({ status: "failed", updated_at: new Date().toISOString() })
-      .eq("payment_intent_id", open.data.payment_intent_id)
-      .eq("status", "creating")
-      .lt("created_at", staleBefore)
-      .select("payment_intent_id")
-      .maybeSingle();
-
-    if (stale.error) return json({ error: "payment_attempt_recovery_failed" }, 500);
-    if (!stale.data) return json({ error: "checkout_initializing", retry_after_seconds: 5 }, 409);
-
-    open = await findOpenIntent(admin, booking.booking_id);
-    if (open.error) return json({ error: "payment_attempt_lookup_failed" }, 500);
-    if (open.data) {
-      if (open.data.status === "pending" && validCheckoutUrl(open.data.checkout_url, production)) {
-        return json({
-          payment_intent_id: open.data.payment_intent_id,
-          checkout_url: open.data.checkout_url,
-          amount_idr: open.data.amount_idr,
-        });
-      }
-      return json({ error: "checkout_initializing", retry_after_seconds: 5 }, 409);
-    }
+    // A previous request may have reached Midtrans even if its HTTP response was
+    // lost. Never release this reservation automatically: doing so could create
+    // a second payable Snap order. Reconcile the original order before retrying.
+    const ageMs = Date.now() - new Date(open.data.created_at).getTime();
+    return json({
+      error: ageMs > 90_000 ? "checkout_result_requires_reconciliation" : "checkout_initializing",
+      retry_after_seconds: 15,
+    }, 409);
   }
 
   const amount = Number(booking.customer_total_idr);
@@ -226,14 +210,22 @@ Deno.serve(async (request: Request) => {
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
-    await setFailure();
-    return json({ error: "gateway_unavailable" }, 502);
+    // The request outcome is ambiguous: Midtrans may have created the Snap order
+    // before the connection timed out. Keep the reservation locked for manual
+    // status reconciliation rather than creating a duplicate transaction.
+    return json({ error: "gateway_result_unknown_reconciliation_required" }, 409);
   }
 
   const gateway = await midtransResponse.json().catch(() => ({}));
-  if (!midtransResponse.ok || !validCheckoutUrl(gateway.redirect_url, production)) {
-    await setFailure();
-    return json({ error: "gateway_rejected_request" }, 502);
+  if (!midtransResponse.ok) {
+    if (midtransResponse.status >= 400 && midtransResponse.status < 500) {
+      await setFailure();
+      return json({ error: "gateway_rejected_request" }, 502);
+    }
+    return json({ error: "gateway_result_unknown_reconciliation_required" }, 409);
+  }
+  if (!validCheckoutUrl(gateway.redirect_url, production)) {
+    return json({ error: "gateway_result_unknown_reconciliation_required" }, 409);
   }
 
   const { data: intent, error: finalizeError } = await admin.from("kerdo_payment_intents")
