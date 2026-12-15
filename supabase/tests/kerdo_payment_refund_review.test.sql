@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(13);
 
 select has_table('public','kerdo_payment_refund_reviews','refund review inbox exists');
 
@@ -93,6 +93,40 @@ select is(
   ),
   false,
   'duplicate refund notification is idempotent'
+);
+
+insert into public.kerdo_payment_intents(
+  booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url,status
+)
+select booking_id,'30000000-0000-4000-8000-000000000012',
+       'kerdo-refund-before-paid-order',115000,
+       'https://app.sandbox.midtrans.com/snap/v1/transactions/refund-before-paid','pending'
+from kerdo_refund_test_context;
+
+select ok(
+  public.kerdo_record_midtrans_refund_review(
+    'kerdo-refund-before-paid-order',pg_catalog.repeat('d',64),'refund',
+    'midtrans-refund-before-paid-tx','115000.00',null
+  ),
+  'refund notification can arrive before the capture notification'
+);
+select is(
+  (select status from public.kerdo_payment_intents
+   where provider_order_id='kerdo-refund-before-paid-order'),
+  'refund_pending',
+  'out-of-order refund notification places the intent into review hold'
+);
+select ok(
+  public.kerdo_apply_midtrans_notification(
+    'kerdo-refund-before-paid-order',pg_catalog.repeat('e',64),'paid','midtrans-refund-before-paid-tx'
+  ),
+  'late capture notification is acknowledged after refund review'
+);
+select is(
+  (select status from public.kerdo_payment_intents
+   where provider_order_id='kerdo-refund-before-paid-order'),
+  'refund_pending',
+  'late capture notification cannot clear refund review hold'
 );
 
 reset role;
