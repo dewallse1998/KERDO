@@ -4,6 +4,7 @@ select plan(17);
 select has_table('public','kerdo_conversations','booking conversation table exists');
 select has_table('public','kerdo_messages','message table exists');
 select has_column('public','kerdo_messages','body','message body is stored');
+select ok(exists (select 1 from pg_catalog.pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='kerdo_messages'), 'messages are enabled for Supabase Realtime');
 
 insert into auth.users (
   id,aud,role,email,encrypted_password,email_confirmed_at,

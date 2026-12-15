@@ -24,7 +24,8 @@ Deno.serve(async (request: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
   const merchantId = Deno.env.get("MIDTRANS_MERCHANT_ID");
-  if (!url || !serviceKey || !serverKey) return json({ error: "webhook_not_configured" }, 503);
+  const production = Deno.env.get("MIDTRANS_IS_PRODUCTION") === "true";
+  if (!url || !serviceKey || !serverKey || (production && !merchantId)) return json({ error: "webhook_not_configured" }, 503);
 
   const raw = await request.text();
   let event: Record<string, unknown>;
