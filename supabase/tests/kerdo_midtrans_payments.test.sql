@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(17);
 
 select has_table('public', 'kerdo_payment_intents', 'payment intent table exists');
 select has_table('public', 'kerdo_payment_webhook_events', 'webhook inbox table exists');
@@ -20,6 +20,8 @@ values ('20000000-0000-4000-8000-000000000011','Deep cleaning','Residential deep
 
 create temporary table kerdo_payment_test_context(booking_id uuid);
 grant select, insert on kerdo_payment_test_context to authenticated, service_role;
+create temporary table kerdo_retry_test_context(booking_id uuid);
+grant select, insert on kerdo_retry_test_context to authenticated, service_role;
 
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000012',true);
@@ -32,6 +34,14 @@ select public.kerdo_create_booking(
   'Jl. Test Payment No. 1, Denpasar',
   null
 );
+insert into kerdo_retry_test_context(booking_id)
+select public.kerdo_create_booking(
+  '20000000-0000-4000-8000-000000000098',
+  (select service_id from public.kerdo_service_listings limit 1),
+  pg_catalog.now() + interval '3 days',
+  'Jl. Test Payment No. 2, Denpasar',
+  'payment-retry-test'
+);
 
 select is((select count(*)::integer from kerdo_payment_test_context),1,'booking RPC creates test booking');
 select is((select platform_fee_idr from public.kerdo_bookings where booking_id=(select booking_id from kerdo_payment_test_context)),15000::bigint,'15 percent fee is calculated server side');
@@ -42,6 +52,23 @@ set local role service_role;
 select pg_catalog.set_config('request.jwt.claim.role','service_role',true);
 insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url)
 select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-test-order-001',115000,'https://app.sandbox.midtrans.com/snap/v1/transactions/test' from kerdo_payment_test_context;
+update public.kerdo_payment_intents
+set status = 'expired'
+where booking_id = (select booking_id from kerdo_retry_test_context);
+
+insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url,status)
+select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-retry-order-002',115000,
+  'https://app.sandbox.midtrans.com/snap/v1/transactions/retry','pending'
+from kerdo_retry_test_context;
+
+select is((select count(*)::integer from public.kerdo_payment_intents
+  where booking_id = (select booking_id from kerdo_retry_test_context)), 2,
+  'a failed or expired checkout can be followed by a fresh payment attempt');
+select throws_ok(
+  $ insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url)
+     select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-retry-order-003',115000,'https://app.sandbox.midtrans.com/snap/v1/transactions/duplicate'
+     from kerdo_retry_test_context $,
+  '23505',null,'only one pending payment attempt is allowed per booking');
 
 reset role;
 set local role authenticated;
