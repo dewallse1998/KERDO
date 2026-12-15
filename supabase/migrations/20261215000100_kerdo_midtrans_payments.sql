@@ -22,7 +22,7 @@ $$;
 
 create table public.kerdo_payment_intents (
   payment_intent_id uuid primary key default pg_catalog.gen_random_uuid(),
-  booking_id uuid not null unique
+  booking_id uuid not null
     references public.kerdo_bookings(booking_id) on delete restrict,
   customer_user_id uuid not null references auth.users(id) on delete restrict,
   provider text not null default 'midtrans' check (provider = 'midtrans'),
@@ -38,6 +38,10 @@ create table public.kerdo_payment_intents (
   created_at timestamptz not null default pg_catalog.now(),
   updated_at timestamptz not null default pg_catalog.now()
 );
+
+create unique index kerdo_one_pending_payment_intent_per_booking
+  on public.kerdo_payment_intents(booking_id)
+  where status = 'pending';
 
 create index kerdo_payment_intents_customer_created_idx
   on public.kerdo_payment_intents(customer_user_id, created_at desc);
