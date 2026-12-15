@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(14);
 
 select has_column('public','kerdo_payment_intents','checkout_url','payment intent retains checkout URL field');
 select has_index('public','kerdo_payment_intents','kerdo_one_open_payment_intent_per_booking',
@@ -53,6 +53,27 @@ insert into public.kerdo_payment_intents(
 select booking_id,'31000000-0000-4000-8000-000000000012',
        'kerdo-creating-order',115000,null,'creating'
 from kerdo_checkout_test_context;
+update public.kerdo_bookings
+   set payment_status='pending'
+ where booking_id=(select booking_id from kerdo_checkout_test_context);
+
+select ok(
+  public.kerdo_apply_midtrans_notification(
+    'kerdo-creating-order',pg_catalog.repeat('f',64),'pending',null
+  ),
+  'pending notification received during reservation is acknowledged'
+);
+select is(
+  (select status from public.kerdo_payment_intents where provider_order_id='kerdo-creating-order'),
+  'creating',
+  'pending notification cannot finalize a checkout before its redirect URL is saved'
+);
+select is(
+  (select payment_status from public.kerdo_bookings
+   where booking_id=(select booking_id from kerdo_checkout_test_context)),
+  'pending',
+  'reservation retains the booking pending state during checkout creation'
+);
 
 select is(
   (select status from public.kerdo_payment_intents where provider_order_id='kerdo-creating-order'),
