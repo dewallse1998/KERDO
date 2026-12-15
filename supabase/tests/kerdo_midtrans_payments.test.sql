@@ -52,9 +52,10 @@ set local role service_role;
 select pg_catalog.set_config('request.jwt.claim.role','service_role',true);
 insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url)
 select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-test-order-001',115000,'https://app.sandbox.midtrans.com/snap/v1/transactions/test' from kerdo_payment_test_context;
-update public.kerdo_payment_intents
-set status = 'expired'
-where booking_id = (select booking_id from kerdo_retry_test_context);
+insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url,status)
+select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-retry-order-001',115000,
+  'https://app.sandbox.midtrans.com/snap/v1/transactions/expired','expired'
+from kerdo_retry_test_context;
 
 insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url,status)
 select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-retry-order-002',115000,
@@ -65,9 +66,9 @@ select is((select count(*)::integer from public.kerdo_payment_intents
   where booking_id = (select booking_id from kerdo_retry_test_context)), 2,
   'a failed or expired checkout can be followed by a fresh payment attempt');
 select throws_ok(
-  $ insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url)
+  $q$ insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url)
      select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-retry-order-003',115000,'https://app.sandbox.midtrans.com/snap/v1/transactions/duplicate'
-     from kerdo_retry_test_context $,
+     from kerdo_retry_test_context $q$,
   '23505',null,'only one pending payment attempt is allowed per booking');
 
 reset role;
