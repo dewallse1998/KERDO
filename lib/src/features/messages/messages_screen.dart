@@ -34,9 +34,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
         if (mounted) setState(() => _rows = []);
         return;
       }
-      final ids = conversations
-          .map((row) => row['booking_id'] as String)
-          .toList();
+      final ids =
+          conversations.map((row) => row['booking_id'] as String).toList();
       final bookings = await _db
           .from('kerdo_bookings')
           .select('booking_id,customer_user_id,provider_user_id,status')
@@ -54,12 +53,16 @@ class _MessagesScreenState extends State<MessagesScreen> {
           return {
             ...Map<String, dynamic>.from(conversation),
             'booking_status': booking['status'],
-            'title': isProvider ? 'Percakapan dengan pelanggan' : 'Percakapan dengan penyedia',
+            'title': isProvider
+                ? 'Percakapan dengan pelanggan'
+                : 'Percakapan dengan penyedia',
           };
         }).toList();
       });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Pesan belum dapat dimuat. Tarik layar untuk mencoba lagi.');
+      if (mounted)
+        setState(() => _error =
+            'Pesan belum dapat dimuat. Tarik layar untuk mencoba lagi.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -100,7 +103,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  child: Text(_error!,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error)),
                 ),
               if (!_loading && _rows.isEmpty && _error == null)
                 const Padding(
@@ -119,9 +124,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
               for (final row in _rows)
                 Card(
                   child: ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
+                    leading: const CircleAvatar(
+                        child: Icon(Icons.chat_bubble_outline)),
                     title: Text(row['title'] as String),
-                    subtitle: Text('Pesanan #${(row['booking_id'] as String).substring(0, 8)} • ${row['booking_status']}'),
+                    subtitle: Text(
+                        'Pesanan #${(row['booking_id'] as String).substring(0, 8)} • ${row['booking_status']}'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _open(row),
                   ),
@@ -196,10 +203,11 @@ class _ChatScreenState extends State<_ChatScreen> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() {
-        _loading = false;
-        _error = 'Pesan belum dapat dimuat. Periksa koneksi.';
-      });
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _error = 'Pesan belum dapat dimuat. Periksa koneksi.';
+        });
     }
   }
 
@@ -245,15 +253,24 @@ class _ChatScreenState extends State<_ChatScreen> {
                         final message = _messages[_messages.length - 1 - index];
                         final mine = message['sender_user_id'] == uid;
                         return Align(
-                          alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                          alignment: mine
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
                           child: Container(
-                            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+                            constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.78),
                             margin: const EdgeInsets.symmetric(vertical: 5),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
                             decoration: BoxDecoration(
                               color: mine
-                                  ? Theme.of(context).colorScheme.primaryContainer
-                                  : Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  ? Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Text(message['body'] as String),
@@ -266,7 +283,8 @@ class _ChatScreenState extends State<_ChatScreen> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              child: Text(_error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ),
           SafeArea(
             top: false,
@@ -295,7 +313,10 @@ class _ChatScreenState extends State<_ChatScreen> {
                     tooltip: 'Kirim pesan',
                     onPressed: _sending ? null : _send,
                     icon: _sending
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.send_rounded),
                   ),
                 ],
