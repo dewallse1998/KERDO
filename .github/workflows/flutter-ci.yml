@@ -113,5 +113,9 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -- '*.dart'
             git commit -m "style(flutter): apply dart formatter"
-            git push origin "HEAD:${PR_BRANCH}"
+            format_commit="$(git rev-parse HEAD)"
+            git fetch origin "${PR_BRANCH}"
+            git checkout -B "${PR_BRANCH}" "origin/${PR_BRANCH}"
+            git cherry-pick "${format_commit}"
+            git push origin "${PR_BRANCH}"
           fi
