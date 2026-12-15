@@ -35,7 +35,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
         'midtrans-create-payment', body: {'booking_id': id});
       final data = Map<String, dynamic>.from(response.data as Map);
       final checkout = Uri.tryParse(data['checkout_url'] as String? ?? '');
-      if (checkout == null || !checkout.hasScheme || !{'https'}.contains(checkout.scheme)) {
+      if (checkout == null || checkout.scheme != 'https' ||
+          !{'app.midtrans.com', 'app.sandbox.midtrans.com'}.contains(checkout.host)) {
         throw const FormatException('Invalid checkout URL');
       }
       final opened = await launchUrl(checkout, mode: LaunchMode.externalApplication);
@@ -62,7 +63,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
             subtitle: Text('Status: ${row['status']} • Pembayaran: ${row['payment_status']}\nTotal Rp ${row['customer_total_idr']}\n${row['service_address']}'),
             isThreeLine: true,
           ),
-          if (row['payment_status'] != 'paid' && row['payment_status'] != 'refunded')
+          if (row['status'] == 'accepted' && row['payment_status'] != 'paid' && row['payment_status'] != 'refunded')
             Align(alignment: Alignment.centerRight, child: FilledButton(
               onPressed: _payingId == row['booking_id'] ? null : () => _pay(row),
               child: _payingId == row['booking_id']
