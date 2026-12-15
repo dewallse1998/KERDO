@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'provider_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -46,6 +47,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const SizedBox(height: 16),
       FilledButton(onPressed: _saving ? null : _save,
         child: _saving ? const CircularProgressIndicator() : const Text('Simpan profil')),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProviderScreen())),
+        icon: const Icon(Icons.storefront_outlined), label: const Text('Kelola akun penyedia')),
       const SizedBox(height: 12),
       OutlinedButton.icon(onPressed: () async { await Supabase.instance.client.auth.signOut(); },
         icon: const Icon(Icons.logout), label: const Text('Keluar')),
