@@ -76,10 +76,14 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-            const Text('Kategori layanan', style: TextStyle(
-              fontSize: 19, fontWeight: FontWeight.w800,
-              color: KerdoColors.navy,
-            )),
+            const Text(
+              'Kategori layanan',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                color: KerdoColors.navy,
+              ),
+            ),
             const SizedBox(height: 14),
             GridView.builder(
               shrinkWrap: true,
@@ -101,7 +105,11 @@ class HomeScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: Row(
                         children: [
-                          Icon(category.icon, color: KerdoColors.blue, size: 25),
+                          Icon(
+                            category.icon,
+                            color: KerdoColors.blue,
+                            size: 25,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -120,10 +128,14 @@ class HomeScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 26),
-            const Text('Cara kerja Kerdo', style: TextStyle(
-              fontSize: 19, fontWeight: FontWeight.w800,
-              color: KerdoColors.navy,
-            )),
+            const Text(
+              'Cara kerja Kerdo',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                color: KerdoColors.navy,
+              ),
+            ),
             const SizedBox(height: 12),
             const _HowItWorksStep(
               number: '1',
@@ -198,18 +210,23 @@ class _HowItWorksStep extends StatelessWidget {
             radius: 16,
             backgroundColor: KerdoColors.yellow,
             foregroundColor: KerdoColors.navy,
-            child: Text(number, style: const TextStyle(
-              fontWeight: FontWeight.w800,
-            )),
+            child: Text(
+              number,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(
-                  color: KerdoColors.navy, fontWeight: FontWeight.w700,
-                )),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: KerdoColors.navy,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(description),
               ],
