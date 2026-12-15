@@ -14,6 +14,30 @@ The repository currently contains coordination/documentation, CI workflows, and 
 - [Supabase database CI run 49299169651](https://github.com/dewallse1998/KERDO/actions/runs/49299169651) completed successfully: local Supabase startup, SQL lint, database tests, and the 12-session booking-idempotency concurrency check all ran and passed.
 - The repository currently has 8 open issues and no open pull requests. The outstanding source-import and app-integration work remains gated on the authoritative Windows project becoming available in GitHub or as an uploaded archive.
 
+## Progress report (2026-12-15)
+
+This is a planning estimate, not a measured code-completion metric. It weights the delivery stages of the intended Android product and gives credit only for work evidenced in this repository.
+
+| Delivery area | Weight | Estimated completion | Evidence / remaining work |
+|---|---:|---:|---|
+| Repository, architecture, CI and security guardrails | 15% | 90% | Documentation, scanner, CI workflows and handoff controls exist; continue maintenance and review. |
+| Supabase database foundations | 20% | 85% | Provider-role/RLS foundation, booking idempotency, 15% commission snapshot and provider lifecycle tested in disposable CI; still needs reconciliation with the real app and hosted development schema. |
+| Authoritative Flutter app and customer/provider UI | 25% | 0% | No authoritative Flutter source is present in this repository. |
+| Flutter-to-Supabase Auth/catalog/profile/booking integration | 15% | 0% | App repositories and actual RLS integration cannot be implemented safely without the source and schema reconciliation. |
+| Payments, wallet and payout | 15% | 10% | Local in-memory mock webhook harness only; no selected provider, real sandbox adapter, production webhook, ledger or payout. |
+| Android QA and release readiness | 10% | 0% | No current app CI build, device/emulator test, release signing or install/startup evidence. |
+| **Overall weighted estimate** | **100%** | **32%** | Backend and repository foundations only; not a usable or release-ready Android app. |
+
+The 32% estimate is calculated from the stage weights multiplied by the estimated completion in each stage (15%×90% + 20%×85% + 15%×10%). It should not be interpreted as 32% of screens, features, or production readiness. The user-facing Android application and its Flutter validation remain unverified and effectively at 0% in this repository.
+
+### Latest PR and CI evidence (2026-12-15)
+
+- PR #19 merged into `KERDO` as `46c13415f6521844babe769a59a3bfc315b00fe9`: [PR #19](https://github.com/dewallse1998/KERDO/pull/19).
+- [Flutter CI run 49301619780](https://github.com/dewallse1998/KERDO/actions/runs/49301619780) passed repository security hygiene. The Flutter job was marked successful because its source guard worked, but project preflight, Flutter setup, pub get, format, analyze, Dart tests, APK build and artifact upload were skipped.
+- [Supabase database CI run 49301619700](https://github.com/dewallse1998/KERDO/actions/runs/49301619700) passed the migrations and pgTAP job.
+- The repository remains at 8 open issues. Source import, Flutter CI baseline, RLS reconciliation, Flutter booking integration, selected-provider payment/webhook, Auth/data repositories and wallet/payout remain open.
+- Latest verified default-branch head at the time of this report: `46c13415f6521844babe769a59a3bfc315b00fe9`.
+
 ## Verified in this repository
 
 - [x] Public workspace intent documented; repository remains public by owner decision.
