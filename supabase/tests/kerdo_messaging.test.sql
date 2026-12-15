@@ -42,12 +42,15 @@ select pg_catalog.set_config(
   )::text,
   true
 );
+reset role;
 select pg_catalog.set_config(
   'test.chat_conversation_id',
   (select conversation_id::text from public.kerdo_conversations
    where booking_id=pg_catalog.current_setting('test.chat_booking_id')::uuid),
   true
 );
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','71000000-0000-4000-8000-000000000001',true);
 
 select is((select count(*)::integer from public.kerdo_conversations),0,
   'customer cannot open chat before provider accepts booking');

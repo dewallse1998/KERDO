@@ -121,7 +121,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   child: ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
                     title: Text(row['title'] as String),
-                    subtitle: Text('Pesanan #\${(row['booking_id'] as String).substring(0, 8)} • \${row['booking_status']}'),
+                    subtitle: Text('Pesanan #${(row['booking_id'] as String).substring(0, 8)} • ${row['booking_status']}'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _open(row),
                   ),
@@ -159,7 +159,7 @@ class _ChatScreenState extends State<_ChatScreen> {
     super.initState();
     _loadMessages();
     _channel = _db
-        .channel('kerdo-chat-\${widget.conversationId}')
+        .channel('kerdo-chat-${widget.conversationId}')
         .onPostgresChanges(
           event: PostgresChangeEvent.insert,
           schema: 'public',
@@ -229,7 +229,7 @@ class _ChatScreenState extends State<_ChatScreen> {
   Widget build(BuildContext context) {
     final uid = _db.auth.currentUser?.id;
     return Scaffold(
-      appBar: AppBar(title: Text('Pesanan #\${widget.bookingLabel}')),
+      appBar: AppBar(title: Text('Pesanan #${widget.bookingLabel}')),
       body: Column(
         children: [
           Expanded(
