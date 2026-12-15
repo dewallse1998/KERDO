@@ -85,21 +85,11 @@ jobs:
       - name: Test
         if: steps.source.outputs.present == 'true'
         run: flutter test --reporter expanded
-      - name: Explain Android build limitation
-        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready != 'true'
-        shell: bash
-        run: |
-          {
-            echo "## Android APK build not run"
-            echo
-            echo "Flutter source checks ran, but the Android Gradle wrapper is not present."
-            echo "Generate the Android platform scaffold with the Flutter SDK before building an APK."
-          } >> "$GITHUB_STEP_SUMMARY"
       - name: Build debug APK
-        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready == 'true'
+        if: steps.source.outputs.present == 'true'
         run: flutter build apk --debug
       - name: Upload debug APK
-        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready == 'true'
+        if: steps.source.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: kerdo-debug-apk
