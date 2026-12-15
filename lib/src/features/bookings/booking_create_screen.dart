@@ -11,7 +11,8 @@ class BookingCreateScreen extends StatefulWidget {
 class _BookingCreateScreenState extends State<BookingCreateScreen> {
   final _address = TextEditingController();
   final _notes = TextEditingController();
-  late final String _idempotencyKey = _newUuid();
+  String? _idempotencyKey;
+  String? _payloadFingerprint;
   DateTime _schedule = DateTime.now().add(const Duration(days: 1));
   bool _busy = false;
   String? _error;
@@ -36,6 +37,11 @@ class _BookingCreateScreenState extends State<BookingCreateScreen> {
   }
   Future<void> _create() async {
     if (_address.text.trim().length < 5) { setState(() => _error = 'Masukkan alamat layanan yang lengkap.'); return; }
+    final fingerprint = [widget.service['service_id'], _schedule.toUtc().toIso8601String(), _address.text.trim(), _notes.text.trim()].join('|');
+    if (_payloadFingerprint != fingerprint) {
+      _payloadFingerprint = fingerprint;
+      _idempotencyKey = _newUuid();
+    }
     setState(() { _busy = true; _error = null; });
     try {
       await Supabase.instance.client.rpc('kerdo_create_booking', params: {
