@@ -19,7 +19,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
     try {
       final uid = Supabase.instance.client.auth.currentUser!.id;
       final data = await Supabase.instance.client.from('kerdo_bookings')
-        .select('booking_id,provider_user_id,service_id,scheduled_at,service_address,status,service_price_idr,platform_fee_idr,customer_total_idr,payment_status,created_at')
+        .select('booking_id,customer_user_id,provider_user_id,service_id,scheduled_at,service_address,status,service_price_idr,platform_fee_idr,customer_total_idr,payment_status,created_at')
         .or('customer_user_id.eq.$uid,provider_user_id.eq.$uid')
         .order('created_at', ascending: false);
       if (mounted) setState(() => _rows = List<Map<String, dynamic>>.from(data));
@@ -102,7 +102,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                   child: const Text('Selesaikan pekerjaan'),
                 ),
             ]),
-          if (row['status'] == 'accepted' && row['payment_status'] != 'paid' && row['payment_status'] != 'refunded')
+          if (row['customer_user_id'] == Supabase.instance.client.auth.currentUser?.id && row['status'] == 'accepted' && row['payment_status'] != 'paid' && row['payment_status'] != 'refunded')
             Align(alignment: Alignment.centerRight, child: FilledButton(
               onPressed: _payingId == row['booking_id'] ? null : () => _pay(row),
               child: _payingId == row['booking_id']
