@@ -6,7 +6,40 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+
+type OpenIntent = {
+  payment_intent_id: string;
+  provider_order_id: string;
+  amount_idr: number;
+  checkout_url: string | null;
+  status: "creating" | "pending";
+  created_at: string;
+};
+
+function validCheckoutUrl(value: unknown, production: boolean): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const parsed = new URL(value);
+    const expectedHost = production
+      ? "app.midtrans.com"
+      : "app.sandbox.midtrans.com";
+    return parsed.protocol === "https:" && parsed.hostname === expectedHost;
+  } catch {
+    return false;
+  }
+}
+
+async function findOpenIntent(admin: ReturnType<typeof createClient>, bookingId: string) {
+  return await admin.from("kerdo_payment_intents")
+    .select("payment_intent_id,provider_order_id,amount_idr,checkout_url,status,created_at")
+    .eq("booking_id", bookingId)
+    .in("status", ["creating", "pending"])
+    .maybeSingle();
+}
 
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -18,80 +51,201 @@ Deno.serve(async (request: Request) => {
   const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
   const production = Deno.env.get("MIDTRANS_IS_PRODUCTION") === "true";
   const merchantId = Deno.env.get("MIDTRANS_MERCHANT_ID");
-  if (!url || !anonKey || !serviceKey || !serverKey || (production && !merchantId)) return json({ error: "payment_not_configured" }, 503);
+  if (!url || !anonKey || !serviceKey || !serverKey || (production && !merchantId)) {
+    return json({ error: "payment_not_configured" }, 503);
+  }
 
   const bearer = request.headers.get("Authorization") ?? "";
   const token = bearer.replace(/^Bearer\s+/i, "");
   if (!token || token === bearer) return json({ error: "unauthorized" }, 401);
 
-  const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const authClient = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "unauthorized" }, 401);
 
   let body: { booking_id?: string };
-  try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
-  if (!body.booking_id || typeof body.booking_id !== "string") return json({ error: "booking_id_required" }, 400);
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid_json" }, 400);
+  }
+  if (!body.booking_id || typeof body.booking_id !== "string") {
+    return json({ error: "booking_id_required" }, 400);
+  }
 
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { data: booking, error: bookingError } = await admin.from("kerdo_bookings")
     .select("booking_id,customer_user_id,customer_total_idr,payment_status,status")
-    .eq("booking_id", body.booking_id).maybeSingle();
+    .eq("booking_id", body.booking_id)
+    .maybeSingle();
   if (bookingError || !booking) return json({ error: "booking_not_found" }, 404);
   if (booking.customer_user_id !== authData.user.id) return json({ error: "forbidden" }, 403);
   if (booking.payment_status === "paid") return json({ error: "already_paid" }, 409);
+  if (booking.payment_status === "refund_pending" || booking.payment_status === "refunded") {
+    return json({ error: "payment_refund_requires_reconciliation" }, 409);
+  }
   if (booking.status !== "accepted") return json({ error: "booking_not_accepted" }, 409);
 
-  const { data: existing } = await admin.from("kerdo_payment_intents")
-    .select("payment_intent_id,provider_order_id,amount_idr,checkout_url,status")
-    .eq("booking_id", booking.booking_id).eq("status", "pending").maybeSingle();
-  if (existing?.status === "pending") {
-    await admin.from("kerdo_bookings").update({ payment_status: "pending" }).eq("booking_id", booking.booking_id);
-    return json({ payment_intent_id: existing.payment_intent_id, checkout_url: existing.checkout_url, amount_idr: existing.amount_idr });
+  let open = await findOpenIntent(admin, booking.booking_id);
+  if (open.error) return json({ error: "payment_attempt_lookup_failed" }, 500);
+
+  if (open.data?.status === "pending") {
+    if (!validCheckoutUrl(open.data.checkout_url, production)) {
+      return json({ error: "checkout_link_not_ready" }, 409);
+    }
+    return json({
+      payment_intent_id: open.data.payment_intent_id,
+      checkout_url: open.data.checkout_url,
+      amount_idr: open.data.amount_idr,
+    });
   }
-  if (existing && existing.status !== "pending") return json({ error: "payment_attempt_already_final" }, 409);
+
+  if (open.data?.status === "creating") {
+    const staleBefore = new Date(Date.now() - 90_000).toISOString();
+    const stale = await admin.from("kerdo_payment_intents")
+      .update({ status: "failed", updated_at: new Date().toISOString() })
+      .eq("payment_intent_id", open.data.payment_intent_id)
+      .eq("status", "creating")
+      .lt("created_at", staleBefore)
+      .select("payment_intent_id")
+      .maybeSingle();
+
+    if (stale.error) return json({ error: "payment_attempt_recovery_failed" }, 500);
+    if (!stale.data) return json({ error: "checkout_initializing", retry_after_seconds: 5 }, 409);
+
+    open = await findOpenIntent(admin, booking.booking_id);
+    if (open.error) return json({ error: "payment_attempt_lookup_failed" }, 500);
+    if (open.data) {
+      if (open.data.status === "pending" && validCheckoutUrl(open.data.checkout_url, production)) {
+        return json({
+          payment_intent_id: open.data.payment_intent_id,
+          checkout_url: open.data.checkout_url,
+          amount_idr: open.data.amount_idr,
+        });
+      }
+      return json({ error: "checkout_initializing", retry_after_seconds: 5 }, 409);
+    }
+  }
 
   const amount = Number(booking.customer_total_idr);
-  if (!Number.isSafeInteger(amount) || amount <= 0) return json({ error: "invalid_booking_amount" }, 500);
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    return json({ error: "invalid_booking_amount" }, 500);
+  }
+
   const orderId = `kerdo-${crypto.randomUUID()}`;
+  const { data: reservation, error: reservationError } = await admin
+    .from("kerdo_payment_intents")
+    .insert({
+      booking_id: booking.booking_id,
+      customer_user_id: authData.user.id,
+      provider: "midtrans",
+      provider_order_id: orderId,
+      amount_idr: amount,
+      checkout_url: null,
+      status: "creating",
+    })
+    .select("payment_intent_id")
+    .single();
+
+  if (reservationError || !reservation) {
+    const concurrent = await findOpenIntent(admin, booking.booking_id);
+    if (!concurrent.error && concurrent.data?.status === "pending" &&
+        validCheckoutUrl(concurrent.data.checkout_url, production)) {
+      return json({
+        payment_intent_id: concurrent.data.payment_intent_id,
+        checkout_url: concurrent.data.checkout_url,
+        amount_idr: concurrent.data.amount_idr,
+      });
+    }
+    if (!concurrent.error && concurrent.data?.status === "creating") {
+      return json({ error: "checkout_initializing", retry_after_seconds: 5 }, 409);
+    }
+    return json({ error: "payment_attempt_reservation_failed" }, 500);
+  }
+
+  const setFailure = async () => {
+    await admin.rpc("kerdo_fail_payment_checkout", {
+      p_payment_intent_id: reservation.payment_intent_id,
+    });
+  };
+
+  const bookingPaymentUpdate = await admin.from("kerdo_bookings")
+    .update({ payment_status: "pending" })
+    .eq("booking_id", booking.booking_id)
+    .in("payment_status", ["unpaid", "failed", "expired"]);
+  if (bookingPaymentUpdate.error) {
+    await setFailure();
+    return json({ error: "payment_state_reservation_failed" }, 500);
+  }
+
   const endpoint = production
     ? "https://app.midtrans.com/snap/v1/transactions"
     : "https://app.sandbox.midtrans.com/snap/v1/transactions";
   const credentials = btoa(`${serverKey}:`);
-  const midtransResponse = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Authorization": `Basic ${credentials}`, "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({
-      transaction_details: { order_id: orderId, gross_amount: amount },
-      customer_details: { email: authData.user.email ?? undefined },
-      item_details: [{ id: booking.booking_id, price: amount, quantity: 1, name: "Layanan Kerdo" }],
-    }),
-  });
+
+  let midtransResponse: Response;
+  try {
+    midtransResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Authorization": `Basic ${credentials}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
+      body: JSON.stringify({
+        transaction_details: { order_id: orderId, gross_amount: amount },
+        customer_details: { email: authData.user.email ?? undefined },
+        item_details: [{
+          id: booking.booking_id,
+          price: amount,
+          quantity: 1,
+          name: "Layanan Kerdo",
+        }],
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    await setFailure();
+    return json({ error: "gateway_unavailable" }, 502);
+  }
+
   const gateway = await midtransResponse.json().catch(() => ({}));
-  if (!midtransResponse.ok || typeof gateway.redirect_url !== "string") {
+  if (!midtransResponse.ok || !validCheckoutUrl(gateway.redirect_url, production)) {
+    await setFailure();
     return json({ error: "gateway_rejected_request" }, 502);
   }
 
-  const { data: intent, error: insertError } = await admin.from("kerdo_payment_intents").insert({
-    booking_id: booking.booking_id,
-    customer_user_id: authData.user.id,
-    provider: "midtrans",
-    provider_order_id: orderId,
-    amount_idr: amount,
-    checkout_url: gateway.redirect_url,
-    status: "pending",
-  }).select("payment_intent_id,amount_idr,checkout_url").single();
+  const { data: intent, error: finalizeError } = await admin.from("kerdo_payment_intents")
+    .update({
+      checkout_url: gateway.redirect_url,
+      status: "pending",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("payment_intent_id", reservation.payment_intent_id)
+    .eq("status", "creating")
+    .select("payment_intent_id,amount_idr,checkout_url,status")
+    .maybeSingle();
 
-  if (insertError || !intent) {
-    const { data: concurrentIntent } = await admin.from("kerdo_payment_intents")
-      .select("payment_intent_id,amount_idr,checkout_url,status")
-      .eq("booking_id", booking.booking_id).eq("status", "pending").maybeSingle();
-    if (concurrentIntent?.status === "pending") {
-      return json({ payment_intent_id: concurrentIntent.payment_intent_id, amount_idr: concurrentIntent.amount_idr, checkout_url: concurrentIntent.checkout_url });
+  if (finalizeError) return json({ error: "payment_intent_finalize_failed" }, 500);
+  if (!intent) {
+    const latest = await admin.from("kerdo_payment_intents")
+      .select("status")
+      .eq("payment_intent_id", reservation.payment_intent_id)
+      .maybeSingle();
+    if (latest.data?.status === "paid") return json({ error: "already_paid" }, 409);
+    if (latest.data?.status === "refund_pending" || latest.data?.status === "refunded") {
+      return json({ error: "payment_refund_requires_reconciliation" }, 409);
     }
-    return json({ error: "payment_intent_persist_failed" }, 500);
+    return json({ error: "payment_attempt_state_changed" }, 409);
   }
-  const { error: bookingUpdateError } = await admin.from("kerdo_bookings")
-    .update({ payment_status: "pending" }).eq("booking_id", booking.booking_id);
-  if (bookingUpdateError) return json({ error: "payment_state_sync_failed" }, 500);
-  return json(intent);
+
+  return json({
+    payment_intent_id: intent.payment_intent_id,
+    amount_idr: intent.amount_idr,
+    checkout_url: intent.checkout_url,
+  });
 });
