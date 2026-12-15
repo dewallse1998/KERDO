@@ -23,12 +23,12 @@ insert into public.kerdo_provider_accounts(user_id,approved_by) values
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
 select pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
-select pg_catalog.set_config('test.ledger_service_id',inserted.service_id::text,true)
-from (
+with inserted as (
   insert into public.kerdo_service_listings(provider_user_id,title,description,base_price_idr)
   values ('81000000-0000-4000-8000-000000000001','Ledger Test Service','Synthetic listing for double entry ledger tests',75000)
   returning service_id
-) as inserted;
+)
+select pg_catalog.set_config('test.ledger_service_id',service_id::text,true) from inserted;
 
 reset role;
 set local role authenticated;
@@ -55,8 +55,7 @@ select lives_ok(
 reset role;
 set local role service_role;
 select pg_catalog.set_config('request.jwt.claim.role','service_role',true);
-select pg_catalog.set_config('test.ledger_payment_intent_id',inserted.payment_intent_id::text,true)
-from (
+with inserted as (
   insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url,status)
   values (
     pg_catalog.current_setting('test.ledger_booking_id')::uuid,
@@ -65,7 +64,8 @@ from (
     'https://app.sandbox.midtrans.com/snap/v1/transactions/ledger-test','pending'
   )
   returning payment_intent_id
-) as inserted;
+)
+select pg_catalog.set_config('test.ledger_payment_intent_id',payment_intent_id::text,true) from inserted;
 
 select is(public.kerdo_apply_midtrans_notification(
   'kerdo-ledger-order-001','ledger-event-fingerprint-001','paid','midtrans-ledger-tx-001'
