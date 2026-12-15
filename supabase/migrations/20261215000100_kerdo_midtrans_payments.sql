@@ -43,6 +43,7 @@ create index kerdo_payment_intents_customer_created_idx
 
 alter table public.kerdo_payment_intents enable row level security;
 revoke all on public.kerdo_payment_intents from public, anon, authenticated;
+grant all on public.kerdo_payment_intents to service_role;
 grant select on public.kerdo_payment_intents to authenticated;
 
 create policy "kerdo_payment_intents_customer_read"
@@ -61,6 +62,7 @@ create table public.kerdo_payment_webhook_events (
 
 alter table public.kerdo_payment_webhook_events enable row level security;
 revoke all on public.kerdo_payment_webhook_events from public, anon, authenticated;
+grant all on public.kerdo_payment_webhook_events to service_role;
 
 create or replace function public.kerdo_apply_midtrans_notification(
   p_order_id text,
