@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'provider_screen.dart';
+import 'admin_review_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -10,7 +11,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _name = TextEditingController();
-  bool _loading = true, _saving = false;
+  bool _loading = true, _saving = false, _isAdmin = false;
   String? _message;
   @override
   void initState() {
@@ -32,6 +33,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .select('display_name')
           .eq('user_id', user.id)
           .maybeSingle();
+      _isAdmin = await Supabase.instance.client.rpc('kerdo_is_admin') as bool? ?? false;
       _name.text = (row?['display_name'] as String?) ??
           (user.userMetadata?['display_name'] as String? ?? '');
     } catch (_) {
@@ -88,6 +90,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? const CircularProgressIndicator()
                         : const Text('Simpan profil')),
                 const SizedBox(height: 12),
+                if (_isAdmin) ...[
+                  OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => const AdminReviewScreen())),
+                      icon: const Icon(Icons.admin_panel_settings_outlined),
+                      label: const Text('Verifikasi penyedia')),
+                  const SizedBox(height: 12),
+                ],
                 OutlinedButton.icon(
                     onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
