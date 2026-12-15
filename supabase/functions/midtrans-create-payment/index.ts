@@ -42,7 +42,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: existing } = await admin.from("kerdo_payment_intents")
     .select("payment_intent_id,provider_order_id,amount_idr,checkout_url,status")
-    .eq("booking_id", booking.booking_id).maybeSingle();
+    .eq("booking_id", booking.booking_id).eq("status", "pending").maybeSingle();
   if (existing?.status === "pending") {
     await admin.from("kerdo_bookings").update({ payment_status: "pending" }).eq("booking_id", booking.booking_id);
     return json({ payment_intent_id: existing.payment_intent_id, checkout_url: existing.checkout_url, amount_idr: existing.amount_idr });
@@ -83,7 +83,7 @@ Deno.serve(async (request: Request) => {
   if (insertError || !intent) {
     const { data: concurrentIntent } = await admin.from("kerdo_payment_intents")
       .select("payment_intent_id,amount_idr,checkout_url,status")
-      .eq("booking_id", booking.booking_id).maybeSingle();
+      .eq("booking_id", booking.booking_id).eq("status", "pending").maybeSingle();
     if (concurrentIntent?.status === "pending") {
       return json({ payment_intent_id: concurrentIntent.payment_intent_id, amount_idr: concurrentIntent.amount_idr, checkout_url: concurrentIntent.checkout_url });
     }
