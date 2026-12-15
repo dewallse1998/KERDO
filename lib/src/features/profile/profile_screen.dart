@@ -99,7 +99,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (_isAdmin) ...[
                   OutlinedButton.icon(
                       onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: (_) => const AdminReviewScreen())),
+                          MaterialPageRoute<void>(
+                              builder: (_) => const AdminReviewScreen())),
                       icon: const Icon(Icons.admin_panel_settings_outlined),
                       label: const Text('Verifikasi penyedia')),
                   const SizedBox(height: 12),
