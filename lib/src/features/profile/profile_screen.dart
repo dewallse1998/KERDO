@@ -33,9 +33,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .select('display_name')
           .eq('user_id', user.id)
           .maybeSingle();
-      _isAdmin = await Supabase.instance.client.rpc('kerdo_is_admin') as bool? ?? false;
       _name.text = (row?['display_name'] as String?) ??
           (user.userMetadata?['display_name'] as String? ?? '');
+      try {
+        _isAdmin =
+            await Supabase.instance.client.rpc('kerdo_is_admin') as bool? ??
+                false;
+      } catch (_) {
+        _isAdmin = false;
+      }
     } catch (_) {
       _message = 'Profil belum dapat dimuat. Coba lagi nanti.';
     } finally {
