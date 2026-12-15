@@ -153,10 +153,10 @@ set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000001',true);
 
 select throws_ok(
-    $ select public.kerdo_transition_booking(
+    $q$ select public.kerdo_transition_booking(
         pg_catalog.current_setting('test.lifecycle_booking')::uuid,
         'in_progress', null
-    ) $,
+    ) $q$,
     '42501', null,
     'customer cannot start provider fulfillment'
 );
@@ -166,10 +166,10 @@ set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',true);
 
 select throws_ok(
-    $ select public.kerdo_transition_booking(
+    $q$ select public.kerdo_transition_booking(
         pg_catalog.current_setting('test.lifecycle_booking')::uuid,
         'in_progress', null
-    ) $,
+    ) $q$,
     '55000', null,
     'assigned provider cannot start fulfillment before payment is confirmed'
 );
