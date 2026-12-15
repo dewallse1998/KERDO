@@ -44,6 +44,7 @@ create index kerdo_payment_refund_reviews_order_received_idx
 
 alter table public.kerdo_payment_refund_reviews enable row level security;
 revoke all on public.kerdo_payment_refund_reviews from public, anon, authenticated, service_role;
+grant select on public.kerdo_payment_refund_reviews to service_role;
 
 create or replace function public.kerdo_record_midtrans_refund_review(
   p_order_id text,
