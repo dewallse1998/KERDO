@@ -19,12 +19,28 @@ class _BookingsScreenState extends State<BookingsScreen> {
     try {
       final uid = Supabase.instance.client.auth.currentUser!.id;
       final data = await Supabase.instance.client.from('kerdo_bookings')
-        .select('booking_id,service_id,scheduled_at,service_address,status,service_price_idr,platform_fee_idr,customer_total_idr,payment_status,created_at')
+        .select('booking_id,provider_user_id,service_id,scheduled_at,service_address,status,service_price_idr,platform_fee_idr,customer_total_idr,payment_status,created_at')
         .or('customer_user_id.eq.$uid,provider_user_id.eq.$uid')
         .order('created_at', ascending: false);
       if (mounted) setState(() => _rows = List<Map<String, dynamic>>.from(data));
     } catch (_) { if (mounted) setState(() => _error = 'Pesanan belum dapat dimuat.'); }
     finally { if (mounted) setState(() => _loading = false); }
+  }
+
+  Future<void> _transition(Map<String, dynamic> row, String next, String label) async {
+    setState(() { _payingId = row['booking_id'] as String; _error = null; });
+    try {
+      await Supabase.instance.client.rpc('kerdo_transition_booking', params: {
+        'p_booking_id': row['booking_id'],
+        'p_next_status': next,
+        'p_event_note': label,
+      });
+      await _load();
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Status pesanan belum dapat diperbarui.');
+    } finally {
+      if (mounted) setState(() => _payingId = null);
+    }
   }
 
   Future<void> _pay(Map<String, dynamic> row) async {
@@ -63,6 +79,29 @@ class _BookingsScreenState extends State<BookingsScreen> {
             subtitle: Text('Status: ${row['status']} • Pembayaran: ${row['payment_status']}\nTotal Rp ${row['customer_total_idr']}\n${row['service_address']}'),
             isThreeLine: true,
           ),
+          if (row['provider_user_id'] == Supabase.instance.client.auth.currentUser?.id)
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (row['status'] == 'requested') ...[
+                OutlinedButton(
+                  onPressed: _payingId == row['booking_id'] ? null : () => _transition(row, 'rejected', 'Provider rejected booking'),
+                  child: const Text('Tolak'),
+                ),
+                FilledButton(
+                  onPressed: _payingId == row['booking_id'] ? null : () => _transition(row, 'accepted', 'Provider accepted booking'),
+                  child: const Text('Terima pesanan'),
+                ),
+              ],
+              if (row['status'] == 'accepted')
+                FilledButton(
+                  onPressed: _payingId == row['booking_id'] ? null : () => _transition(row, 'in_progress', 'Service started'),
+                  child: const Text('Mulai pekerjaan'),
+                ),
+              if (row['status'] == 'in_progress')
+                FilledButton(
+                  onPressed: _payingId == row['booking_id'] ? null : () => _transition(row, 'completed', 'Service completed'),
+                  child: const Text('Selesaikan pekerjaan'),
+                ),
+            ]),
           if (row['status'] == 'accepted' && row['payment_status'] != 'paid' && row['payment_status'] != 'refunded')
             Align(alignment: Alignment.centerRight, child: FilledButton(
               onPressed: _payingId == row['booking_id'] ? null : () => _pay(row),
