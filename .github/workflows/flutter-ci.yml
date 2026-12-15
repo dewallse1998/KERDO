@@ -1,4 +1,5 @@
 name: Flutter CI
+# Android scaffold is generated and committed from the PR branch after a green build.
 
 on:
   push:
