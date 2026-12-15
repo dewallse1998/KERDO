@@ -172,10 +172,12 @@ begin
   if v_status in ('refund_pending','refunded') then
     -- A refund notice has priority over delayed capture/pending notifications.
     return true;
+  elsif v_status = 'creating' and p_next_status = 'pending' then
+    -- Keep the reservation owned by the create-payment function until it stores
+    -- the redirect URL; a pending notification must not finalize an empty URL.
+    return true;
   elsif v_status = 'paid' and p_next_status <> 'paid' then
     return true;
-  elsif v_status = 'creating' and p_next_status = 'pending' then
-    v_status := 'pending';
   elsif p_next_status = 'paid'
      or (v_status = 'pending' and p_next_status in ('failed','expired'))
      or (v_status = 'creating' and p_next_status in ('failed','expired')) then
