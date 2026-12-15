@@ -41,7 +41,7 @@ reset role;
 set local role service_role;
 select pg_catalog.set_config('request.jwt.claim.role','service_role',true);
 insert into public.kerdo_payment_intents(booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url)
-select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-test-order-001',115000,'https://app.sandbox.midtrans.com/snap/v1/transactions/test';
+select booking_id,'20000000-0000-4000-8000-000000000012','kerdo-test-order-001',115000,'https://app.sandbox.midtrans.com/snap/v1/transactions/test' from kerdo_payment_test_context;
 
 reset role;
 set local role authenticated;
