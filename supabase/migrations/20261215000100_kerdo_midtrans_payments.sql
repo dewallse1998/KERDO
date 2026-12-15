@@ -4,6 +4,7 @@ begin;
 
 alter table public.kerdo_bookings
   add column if not exists payment_status text not null default 'unpaid';
+grant update (payment_status) on public.kerdo_bookings to service_role;
 
 do $$
 begin
