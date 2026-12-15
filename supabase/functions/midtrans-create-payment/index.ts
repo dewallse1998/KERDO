@@ -33,16 +33,18 @@ Deno.serve(async (request: Request) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: booking, error: bookingError } = await admin.from("kerdo_bookings")
-    .select("booking_id,customer_user_id,customer_total_idr,payment_status")
+    .select("booking_id,customer_user_id,customer_total_idr,payment_status,status")
     .eq("booking_id", body.booking_id).maybeSingle();
   if (bookingError || !booking) return json({ error: "booking_not_found" }, 404);
   if (booking.customer_user_id !== authData.user.id) return json({ error: "forbidden" }, 403);
   if (booking.payment_status === "paid") return json({ error: "already_paid" }, 409);
+  if (booking.status !== "accepted") return json({ error: "booking_not_accepted" }, 409);
 
   const { data: existing } = await admin.from("kerdo_payment_intents")
     .select("payment_intent_id,provider_order_id,amount_idr,checkout_url,status")
     .eq("booking_id", booking.booking_id).maybeSingle();
   if (existing?.status === "pending") {
+    await admin.from("kerdo_bookings").update({ payment_status: "pending" }).eq("booking_id", booking.booking_id);
     return json({ payment_intent_id: existing.payment_intent_id, checkout_url: existing.checkout_url, amount_idr: existing.amount_idr });
   }
   if (existing && existing.status !== "pending") return json({ error: "payment_attempt_already_final" }, 409);
@@ -78,7 +80,17 @@ Deno.serve(async (request: Request) => {
     status: "pending",
   }).select("payment_intent_id,amount_idr,checkout_url").single();
 
-  if (insertError || !intent) return json({ error: "payment_intent_persist_failed" }, 500);
-  await admin.from("kerdo_bookings").update({ payment_status: "pending" }).eq("booking_id", booking.booking_id);
+  if (insertError || !intent) {
+    const { data: concurrentIntent } = await admin.from("kerdo_payment_intents")
+      .select("payment_intent_id,amount_idr,checkout_url,status")
+      .eq("booking_id", booking.booking_id).maybeSingle();
+    if (concurrentIntent?.status === "pending") {
+      return json({ payment_intent_id: concurrentIntent.payment_intent_id, amount_idr: concurrentIntent.amount_idr, checkout_url: concurrentIntent.checkout_url });
+    }
+    return json({ error: "payment_intent_persist_failed" }, 500);
+  }
+  const { error: bookingUpdateError } = await admin.from("kerdo_bookings")
+    .update({ payment_status: "pending" }).eq("booking_id", booking.booking_id);
+  if (bookingUpdateError) return json({ error: "payment_state_sync_failed" }, 500);
   return json(intent);
 });
