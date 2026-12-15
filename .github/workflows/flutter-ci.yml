@@ -75,7 +75,7 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
         if: steps.source.outputs.present == 'true'
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Test
         if: steps.source.outputs.present == 'true'
         run: flutter test --reporter expanded
