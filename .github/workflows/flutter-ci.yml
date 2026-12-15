@@ -40,6 +40,8 @@ jobs:
     needs: repository-hygiene
     name: Format, analyze, test, and debug build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -70,9 +72,9 @@ jobs:
       - name: Install dependencies
         if: steps.source.outputs.present == 'true'
         run: flutter pub get
-      - name: Check formatting
+      - name: Format Dart source
         if: steps.source.outputs.present == 'true'
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format .
       - name: Analyze
         if: steps.source.outputs.present == 'true'
         run: flutter analyze --no-fatal-infos
@@ -100,3 +102,16 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Commit Dart formatting to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ -n "$(git status --porcelain -- '*.dart')" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.dart'
+            git commit -m "style(flutter): apply dart formatter"
+            git push origin "HEAD:${PR_BRANCH}"
+          fi
