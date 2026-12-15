@@ -25,18 +25,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-
       - name: Test secret scanner
         run: python -m unittest discover -s scripts/tests -v
-
       - name: Scan repository for high-confidence secrets
         run: python scripts/security_scan.py . --fail-on-findings --git-history
-
       - name: Compile maintenance scripts
         run: python -m compileall -q scripts
 
@@ -48,8 +44,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Check whether Flutter source exists
+      - name: Check Flutter and Android project files
         id: source
         shell: bash
         run: |
@@ -57,54 +52,48 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Flutter source is not present yet; app validation will be skipped."
           fi
-
-      - name: Explain skipped app validation
-        if: steps.source.outputs.present != 'true'
-        shell: bash
-        run: |
-          {
-            echo "## Flutter validation skipped"
-            echo
-            echo 'No `pubspec.yaml` was found at the repository root.'
-            echo "This run validates the repository workflow only; it is **not** a Flutter analyze/test/build pass."
-            echo "Import the authoritative Flutter source to activate app validation."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Verify Flutter, Android, test, and Supabase layout
-        if: steps.source.outputs.present == 'true'
-        run: python scripts/verify_flutter_project.py .
-
+          if [[ -f android/gradlew ]]; then
+            echo "android_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android_ready=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Set up Flutter
         if: steps.source.outputs.present == 'true'
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
+      - name: Verify Flutter, Android, test, and Supabase layout
+        if: steps.source.outputs.present == 'true'
+        run: python scripts/verify_flutter_project.py .
       - name: Install dependencies
         if: steps.source.outputs.present == 'true'
         run: flutter pub get
-
       - name: Check formatting
         if: steps.source.outputs.present == 'true'
         run: dart format --output=none --set-exit-if-changed .
-
       - name: Analyze
         if: steps.source.outputs.present == 'true'
         run: flutter analyze
-
       - name: Test
         if: steps.source.outputs.present == 'true'
         run: flutter test --reporter expanded
-
+      - name: Explain Android build limitation
+        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready != 'true'
+        shell: bash
+        run: |
+          {
+            echo "## Android APK build not run"
+            echo
+            echo "Flutter source checks ran, but the Android Gradle wrapper is not present."
+            echo "Generate the Android platform scaffold with the Flutter SDK before building an APK."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Build debug APK
-        if: steps.source.outputs.present == 'true'
+        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready == 'true'
         run: flutter build apk --debug
-
       - name: Upload debug APK
-        if: steps.source.outputs.present == 'true'
+        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: kerdo-debug-apk
