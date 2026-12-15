@@ -1,6 +1,6 @@
 -- Auditable, provider-authorized booking progression.
--- Cancellation/refund remain excluded pending business rules. Payment state is enforced
--- here before fulfillment. Requires the identity, booking, and payment migrations.
+-- Cancellation/refund and payment state are deliberately excluded until business rules
+-- and a payment provider are approved. Requires the two earlier kerdo_ migrations.
 
 begin;
 
@@ -95,7 +95,6 @@ declare
     v_actor_id uuid := (select auth.uid());
     v_provider_id uuid;
     v_current_status text;
-    v_payment_status text;
     v_note text := nullif(pg_catalog.btrim(p_event_note), '');
 begin
     if v_actor_id is null then
@@ -114,8 +113,8 @@ begin
         raise exception 'event note is too long' using errcode = '22023';
     end if;
 
-    select booking.provider_user_id, booking.status, booking.payment_status
-      into v_provider_id, v_current_status, v_payment_status
+    select booking.provider_user_id, booking.status
+      into v_provider_id, v_current_status
       from public.kerdo_bookings as booking
      where booking.booking_id = p_booking_id
      for update;
@@ -147,13 +146,6 @@ begin
         or (v_current_status = 'in_progress' and p_next_status = 'completed')
     ) then
         raise exception 'booking transition is not allowed from current state'
-            using errcode = '55000';
-    end if;
-
-    if v_current_status = 'accepted'
-       and p_next_status = 'in_progress'
-       and v_payment_status is distinct from 'paid' then
-        raise exception 'payment must be confirmed before fulfillment starts'
             using errcode = '55000';
     end if;
 
