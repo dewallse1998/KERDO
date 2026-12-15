@@ -33,12 +33,29 @@ function validCheckoutUrl(value: unknown, production: boolean): value is string 
   }
 }
 
-async function findOpenIntent(admin: ReturnType<typeof createClient>, bookingId: string) {
-  return await admin.from("kerdo_payment_intents")
+type OpenIntentQueryClient = {
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (column: string, value: string) => {
+        in: (column: string, values: string[]) => {
+          maybeSingle: () => Promise<{ data: unknown; error: unknown }>;
+        };
+      };
+    };
+  };
+};
+
+async function findOpenIntent(
+  admin: unknown,
+  bookingId: string,
+): Promise<{ data: OpenIntent | null; error: unknown }> {
+  const client = admin as OpenIntentQueryClient;
+  const { data, error } = await client.from("kerdo_payment_intents")
     .select("payment_intent_id,provider_order_id,amount_idr,checkout_url,status,created_at")
     .eq("booking_id", bookingId)
     .in("status", ["creating", "pending"])
     .maybeSingle();
+  return { data: data as OpenIntent | null, error };
 }
 
 Deno.serve(async (request: Request) => {
