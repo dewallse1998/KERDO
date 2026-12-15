@@ -1,6 +1,6 @@
 begin;
 
-select plan(35);
+select plan(36);
 
 select has_table('public', 'kerdo_booking_events', 'append-only booking event table exists');
 select has_column('public', 'kerdo_bookings', 'updated_at', 'booking update timestamp exists');
@@ -172,6 +172,12 @@ select throws_ok(
     ) $q$,
     '55000', null,
     'assigned provider cannot start fulfillment before payment is confirmed'
+);
+select is(
+    (select status from public.kerdo_bookings
+     where booking_id = pg_catalog.current_setting('test.lifecycle_booking')::uuid),
+    'accepted',
+    'unpaid fulfillment attempt leaves booking accepted'
 );
 
 reset role;
