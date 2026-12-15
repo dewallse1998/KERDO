@@ -132,6 +132,13 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                   'Status: ${row['status']} • Pembayaran: ${row['payment_status']}\nTotal Rp ${row['customer_total_idr']}\n${row['service_address']}'),
                               isThreeLine: true,
                             ),
+                            if (row['payment_status'] == 'refund_pending')
+                              const Padding(
+                                padding: EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  'Pengembalian dana sedang diperiksa. Pembayaran baru dan pencairan ditahan sampai rekonsiliasi selesai.',
+                                ),
+                              ),
                             if (row['provider_user_id'] ==
                                 Supabase.instance.client.auth.currentUser?.id)
                               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -181,6 +188,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                         .instance.client.auth.currentUser?.id &&
                                 row['status'] == 'accepted' &&
                                 row['payment_status'] != 'paid' &&
+                                row['payment_status'] != 'refund_pending' &&
                                 row['payment_status'] != 'refunded')
                               Align(
                                   alignment: Alignment.centerRight,
