@@ -75,7 +75,7 @@ reset role;
 set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000012',true);
 select pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
-select is((select count(*)::integer from public.kerdo_payment_intents),1,'customer can read own payment intent');
+select is((select count(*)::integer from public.kerdo_payment_intents),3,'customer can read all own payment attempts');
 select throws_ok(
   $$ update public.kerdo_bookings set payment_status='paid' where booking_id=(select booking_id from kerdo_payment_test_context) $$,
   '42501',null,'customer cannot mark their own booking paid');
