@@ -73,3 +73,8 @@ The webhook verifies the Midtrans SHA-512 signature, production merchant ID, ord
 ## Still requiring account-owner action
 
 A Midtrans merchant account and sandbox Server Key are required for end-to-end gateway tests. Production credentials, merchant verification, and settlement reconciliation must be configured by the account owner. Do not share the Server Key in chat or commit it to this repository.
+
+
+## Automated webhook and checkout regression checks
+
+The Supabase CI job runs Deno HTTP-handler tests for invalid signatures, merchant mismatch, unknown orders, amount mismatch, refund routing, successful settlement routing, missing production configuration, and oversized payload rejection. Database tests cover idempotent refund-review recording, refund-pending holds, one open checkout reservation per booking, and atomic failed-reservation recovery. These are local CI tests; they do not call a hosted project or Midtrans.
