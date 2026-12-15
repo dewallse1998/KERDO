@@ -164,7 +164,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                     row['payment_status'] != 'paid')
                                   const Padding(
                                     padding: EdgeInsets.symmetric(vertical: 8),
-                                    child: Text('Menunggu pembayaran pelanggan'),
+                                    child:
+                                        Text('Menunggu pembayaran pelanggan'),
                                   ),
                                 if (row['status'] == 'in_progress')
                                   FilledButton(
