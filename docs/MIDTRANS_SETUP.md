@@ -55,9 +55,9 @@ The anon key is client-side configuration protected by Supabase RLS; it is not a
 
 ## Trust and amount rules
 
-The create-payment function authenticates the Supabase user, loads the booking from the database, checks booking ownership and provider acceptance, and obtains the payable amount from `customer_total_idr`. It does not accept an amount from the mobile app.
+The create-payment function authenticates the Supabase user, loads the booking from the database, checks booking ownership and provider acceptance, and obtains the payable amount from `customer_total_idr`. It does not accept an amount from the mobile app. It reserves a unique `creating` payment intent before contacting Midtrans; a partial unique index permits only one `creating` or `pending` attempt per booking. Gateway calls have a timeout, and an abandoned creation reservation can be recovered after its lease age threshold.
 
-The webhook verifies the Midtrans signature, merchant ID when configured, order reference, and exact amount against the stored intent. Only the service-role-only database function can change payment state. Duplicate webhook fingerprints are ignored. A client redirect never marks a payment as paid.
+The webhook verifies the Midtrans SHA-512 signature, production merchant ID, order reference, and exact integer-IDR amount against the stored intent. Signature, merchant, amount, and status-classification helpers have offline Deno tests. Only service-role-only database functions can change payment state. Duplicate webhook fingerprints are ignored. A client redirect never marks a payment as paid.
 
 ## Sandbox acceptance before production
 
@@ -68,7 +68,7 @@ The webhook verifies the Midtrans signature, merchant ID when configured, order 
 - Duplicate notifications do not duplicate webhook records or re-apply payment state.
 - Failed or expired checkout can be retried, while only one pending attempt exists per booking.
 - Pending/failed notifications cannot downgrade a paid transaction.
-- Refunds are recorded as a separate state and must be reconciled with the provider.
+- Full and partial refund notifications are stored in a restricted reconciliation inbox and move a paid booking to `refund_pending`; they are not labelled `refunded` and do not create a refund journal. New checkout is blocked while the review is pending. Reconcile the exact provider refund amount and create balanced compensating ledger entries before treating a refund as final.
 
 ## Still requiring account-owner action
 
