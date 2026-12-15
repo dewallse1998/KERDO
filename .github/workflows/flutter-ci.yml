@@ -102,10 +102,10 @@ jobs:
         env:
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
-          if [[ -n "$(git status --porcelain -- '*.dart' android .metadata pubspec.lock analysis_options.yaml .gitignore)" ]]; then
+          if [[ -n "$(git status --porcelain -- '*.dart' android pubspec.lock analysis_options.yaml .gitignore)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- '*.dart' android/ .metadata pubspec.lock analysis_options.yaml .gitignore
+            git add -- '*.dart' android/ pubspec.lock analysis_options.yaml .gitignore
             git commit -m "build(android): generate platform scaffold and format Dart"
             format_commit="$(git rev-parse HEAD)"
             git fetch origin "${PR_BRANCH}"
