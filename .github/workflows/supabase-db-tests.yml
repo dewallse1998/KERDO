@@ -22,6 +22,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test Midtrans webhook security
+        run: deno test supabase/functions/midtrans-webhook/security_test.ts
+
+      - name: Type-check Midtrans Edge Functions
+        run: deno check supabase/functions/midtrans-create-payment/index.ts supabase/functions/midtrans-webhook/index.ts
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:

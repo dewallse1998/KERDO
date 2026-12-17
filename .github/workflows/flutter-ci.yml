@@ -88,7 +88,20 @@ jobs:
         run: flutter test --reporter expanded
       - name: Build debug APK
         if: steps.source.outputs.present == 'true'
-        run: flutter build apk --debug
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        shell: bash
+        run: |
+          if [[ -n "$SUPABASE_URL" && -n "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "Building APK with repository Supabase overrides."
+            flutter build apk --debug \
+              --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+              --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
+          else
+            echo "Using the public Supabase client configuration embedded in lib/main.dart."
+            flutter build apk --debug
+          fi
       - name: Upload debug APK
         if: steps.source.outputs.present == 'true'
         uses: actions/upload-artifact@v7
