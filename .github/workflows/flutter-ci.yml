@@ -90,16 +90,18 @@ jobs:
         if: steps.source.outputs.present == 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         shell: bash
         run: |
-          if [[ -n "$SUPABASE_URL" && -n "$SUPABASE_ANON_KEY" ]]; then
+          CLIENT_KEY="${SUPABASE_PUBLISHABLE_KEY:-$SUPABASE_ANON_KEY}"
+          if [[ -n "$SUPABASE_URL" && -n "$CLIENT_KEY" ]]; then
             echo "Building APK with the configured public Supabase client settings."
             flutter build apk --debug \
               --dart-define="SUPABASE_URL=$SUPABASE_URL" \
-              --dart-define="SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+              --dart-define="SUPABASE_PUBLISHABLE_KEY=$CLIENT_KEY"
           else
-            echo "::warning::SUPABASE_URL or SUPABASE_ANON_KEY is missing; this artifact will show the backend setup screen."
+            echo "::warning::SUPABASE_URL or a Supabase publishable/anon key is missing; this artifact will show the backend setup screen."
             flutter build apk --debug
           fi
       - name: Upload debug APK
