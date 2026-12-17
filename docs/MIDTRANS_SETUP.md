@@ -28,16 +28,21 @@ Supabase automatically provides the project URL and modern API key bundles to ho
 
 The functions prefer these modern key bundles and retain fallback support for legacy anon/service-role environment variables. Do not copy any Supabase secret key into the app or repository.
 
-For the Midtrans integration, the account owner only needs to add the custom gateway secret in **Supabase Dashboard → Edge Functions → Secrets**:
+For the Midtrans integration, add these custom secrets in **Supabase Dashboard → Edge Functions → Secrets**:
 
 ```sh
 supabase secrets set \
   MIDTRANS_SERVER_KEY="YOUR_MIDTRANS_SANDBOX_SERVER_KEY" \
+  MIDTRANS_SIGNATURE_KEY="YOUR_MIDTRANS_SANDBOX_SIGNATURE_SECRET_KEY" \
   MIDTRANS_IS_PRODUCTION="false" \
   --project-ref YOUR_SUPABASE_PROJECT_REF
 ```
 
-Use sandbox credentials first. `MIDTRANS_MERCHANT_ID` is optional for sandbox testing but **required when production mode is enabled**. Never commit these values or put them in Flutter.
+**Important:** Midtrans separated the API Server Key from the HTTP notification Signature Secret Key on 28 October 2026. Kerdo uses `MIDTRANS_SERVER_KEY` only to create Snap transactions and `MIDTRANS_SIGNATURE_KEY` to verify the webhook `signature_key`. For older Midtrans accounts where both values are still identical, the handler has a compatibility fallback.
+
+Use sandbox credentials first. In Midtrans Dashboard, switch to **Sandbox → Settings → Access Keys**. Generate a Server Key with **Snap Checkout = Write**; leave refund/cancel/expire capabilities disabled for now. Copy its one-time value directly into the Supabase secret `MIDTRANS_SERVER_KEY`. Copy the separate Signature Secret Key into `MIDTRANS_SIGNATURE_KEY`. Never send either value in chat, commit them to Git, or put them in Flutter.
+
+`MIDTRANS_MERCHANT_ID` is optional for sandbox testing but **required when production mode is enabled**. Never commit these values or put them in Flutter.
 
 Configure the Midtrans notification URL as:
 
