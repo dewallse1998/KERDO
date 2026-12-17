@@ -86,9 +86,36 @@ jobs:
       - name: Test
         if: steps.source.outputs.present == 'true'
         run: flutter test --reporter expanded
-      - name: Build debug APK
+      - name: Configure Gradle dependency cache
         if: steps.source.outputs.present == 'true'
-        run: flutter build apk --debug
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Build debug APK (retry transient Maven Central rate limits)
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --debug 2>&1 | tee /tmp/kerdo-apk-build.log; then
+              exit 0
+            fi
+
+            if ! grep -Eqi 'status code 429|HTTP[^[:cntrl:]]*429|Too Many Requests' /tmp/kerdo-apk-build.log; then
+              echo "::error::Android build failed for a non-rate-limit reason; stopping without masking the error."
+              exit 1
+            fi
+
+            if [[ "$attempt" -eq 3 ]]; then
+              echo "::error::Maven Central rate limit persisted after three build attempts."
+              exit 1
+            fi
+
+            delay=$((attempt * 45))
+            echo "Maven returned HTTP 429; waiting ${delay}s before retry ${attempt}/2."
+            sleep "$delay"
+          done
       - name: Upload debug APK
         if: steps.source.outputs.present == 'true'
         uses: actions/upload-artifact@v7
