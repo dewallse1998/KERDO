@@ -29,6 +29,21 @@ export type WebhookDependencies = {
   createAdmin: (url: string, serviceKey: string) => any;
 };
 
+function defaultSupabaseSecret(dependencies: WebhookDependencies): string | undefined {
+  const bundle = dependencies.getEnv("SUPABASE_SECRET_KEYS");
+  if (bundle) {
+    try {
+      const keys = JSON.parse(bundle) as Record<string, unknown>;
+      const key = keys.default;
+      if (typeof key === "string" && key.length > 0) return key;
+    } catch {
+      // Ignore a malformed key bundle and try the direct/legacy compatibility names.
+    }
+  }
+  return dependencies.getEnv("SUPABASE_SECRET_KEY") ??
+    dependencies.getEnv("SUPABASE_SERVICE_ROLE_KEY");
+}
+
 export async function handleMidtransWebhook(
   request: Request,
   dependencies: WebhookDependencies,
@@ -36,7 +51,7 @@ export async function handleMidtransWebhook(
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const url = dependencies.getEnv("SUPABASE_URL");
-  const serviceKey = dependencies.getEnv("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceKey = defaultSupabaseSecret(dependencies);
   const serverKey = dependencies.getEnv("MIDTRANS_SERVER_KEY");
   const merchantId = dependencies.getEnv("MIDTRANS_MERCHANT_ID") || undefined;
   const production = dependencies.getEnv("MIDTRANS_IS_PRODUCTION") === "true";
