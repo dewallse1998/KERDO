@@ -1,6 +1,6 @@
 begin;
 
-select plan(33);
+select plan(36);
 
 select has_table('public', 'kerdo_booking_events', 'append-only booking event table exists');
 select has_column('public', 'kerdo_bookings', 'updated_at', 'booking update timestamp exists');
@@ -153,12 +153,49 @@ set local role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000001',true);
 
 select throws_ok(
-    $$ select public.kerdo_transition_booking(
+    $q$ select public.kerdo_transition_booking(
         pg_catalog.current_setting('test.lifecycle_booking')::uuid,
         'in_progress', null
-    ) $$,
+    ) $q$,
     '42501', null,
     'customer cannot start provider fulfillment'
+);
+
+reset role;
+set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',true);
+
+select throws_ok(
+    $q$ select public.kerdo_transition_booking(
+        pg_catalog.current_setting('test.lifecycle_booking')::uuid,
+        'in_progress', null
+    ) $q$,
+    '55000', null,
+    'assigned provider cannot start fulfillment before payment is confirmed'
+);
+select is(
+    (select status from public.kerdo_bookings
+     where booking_id = pg_catalog.current_setting('test.lifecycle_booking')::uuid),
+    'accepted',
+    'unpaid fulfillment attempt leaves booking accepted'
+);
+
+reset role;
+set local role service_role;
+select pg_catalog.set_config('request.jwt.claim.role','service_role',true);
+insert into public.kerdo_payment_intents(
+    booking_id,customer_user_id,provider_order_id,amount_idr,checkout_url
+)
+select booking.booking_id,booking.customer_user_id,'kerdo-lifecycle-paid-order',
+       booking.customer_total_idr,'https://app.sandbox.midtrans.com/snap/v1/transactions/test'
+from public.kerdo_bookings as booking
+where booking.booking_id = pg_catalog.current_setting('test.lifecycle_booking')::uuid;
+
+select ok(
+    public.kerdo_apply_midtrans_notification(
+        'kerdo-lifecycle-paid-order','lifecycle-payment-confirmed','paid','lifecycle-midtrans-tx'
+    ),
+    'trusted payment notification confirms payment before fulfillment'
 );
 
 reset role;

@@ -151,13 +151,21 @@ class _BookingsScreenState extends State<BookingsScreen> {
                                     child: const Text('Terima pesanan'),
                                   ),
                                 ],
-                                if (row['status'] == 'accepted')
+                                if (row['status'] == 'accepted' &&
+                                    row['payment_status'] == 'paid')
                                   FilledButton(
                                     onPressed: _payingId == row['booking_id']
                                         ? null
                                         : () => _transition(row, 'in_progress',
                                             'Service started'),
                                     child: const Text('Mulai pekerjaan'),
+                                  ),
+                                if (row['status'] == 'accepted' &&
+                                    row['payment_status'] != 'paid')
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 8),
+                                    child:
+                                        Text('Menunggu pembayaran pelanggan'),
                                   ),
                                 if (row['status'] == 'in_progress')
                                   FilledButton(
