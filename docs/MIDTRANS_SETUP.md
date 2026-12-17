@@ -20,16 +20,20 @@ The webhook function intentionally has JWT verification disabled because Midtran
 
 ## Configure Edge Function secrets
 
-Set these in Supabase Project Settings → Edge Functions → Secrets, or with the CLI:
+Supabase automatically provides the project URL and modern API key bundles to hosted Edge Functions:
+
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEYS` (the `default` publishable key)
+- `SUPABASE_SECRET_KEYS` (the `default` secret key)
+
+The functions prefer these modern key bundles and retain fallback support for legacy anon/service-role environment variables. Do not copy any Supabase secret key into the app or repository.
+
+For the Midtrans integration, the account owner only needs to add the custom gateway secret in **Supabase Dashboard → Edge Functions → Secrets**:
 
 ```sh
 supabase secrets set \
-  SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co" \
-  SUPABASE_ANON_KEY="YOUR_SUPABASE_ANON_KEY" \
-  SUPABASE_SERVICE_ROLE_KEY="YOUR_SERVICE_ROLE_KEY" \
   MIDTRANS_SERVER_KEY="YOUR_MIDTRANS_SANDBOX_SERVER_KEY" \
   MIDTRANS_IS_PRODUCTION="false" \
-  MIDTRANS_MERCHANT_ID="YOUR_MIDTRANS_MERCHANT_ID" \
   --project-ref YOUR_SUPABASE_PROJECT_REF
 ```
 
