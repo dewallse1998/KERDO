@@ -2,7 +2,7 @@
 
 Kerdo is an Android-first marketplace for on-demand services. Customers discover services, place bookings, track fulfillment, and pay through a secure platform flow. Service providers publish their own service prices; the platform applies a 15% commission according to the approved product rule.
 
-> **Project status:** repository-side security and booking foundations are implemented and tested in disposable CI. The authoritative Windows Flutter application source has not yet been imported. Nothing in this repository should be mistaken for a completed Android app or a hosted/production deployment.
+> **Project status:** this branch contains a substantial Flutter application candidate (`pubspec.yaml`, `lib/`, and Android Gradle scaffold) with CI validation. It has **not** been verified as the latest/authoritative copy from the owner's Windows workspace. The default branch `KERDO` still does not contain the app source. Hosted Supabase, live Midtrans sandbox, device QA, and production deployment remain unverified. Do not treat a branch candidate or green CI as proof of those external integrations.
 
 ## Product principles
 
