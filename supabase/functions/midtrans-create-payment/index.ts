@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { withSupabase } from "npm:@supabase/server";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -58,39 +58,17 @@ async function findOpenIntent(
   return { data: data as OpenIntent | null, error };
 }
 
-function defaultSupabaseKey(bundleName: string, directName: string, legacyName: string): string | undefined {
-  const bundle = Deno.env.get(bundleName);
-  if (bundle) {
-    try {
-      const keys = JSON.parse(bundle) as Record<string, unknown>;
-      const key = keys.default;
-      if (typeof key === "string" && key.length > 0) return key;
-    } catch {
-      // Ignore a malformed key bundle and try the direct/legacy compatibility names.
-    }
-  }
-  return Deno.env.get(directName) ?? Deno.env.get(legacyName);
-}
-
-Deno.serve(async (request: Request) => {
+const handleAuthenticated = withSupabase(
+  { auth: "user" },
+  async (request: Request, ctx) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const publishableKey = defaultSupabaseKey(
-    "SUPABASE_PUBLISHABLE_KEYS",
-    "SUPABASE_PUBLISHABLE_KEY",
-    "SUPABASE_ANON_KEY",
-  );
-  const serviceKey = defaultSupabaseKey(
-    "SUPABASE_SECRET_KEYS",
-    "SUPABASE_SECRET_KEY",
-    "SUPABASE_SERVICE_ROLE_KEY",
-  );
   const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
   const production = Deno.env.get("MIDTRANS_IS_PRODUCTION") === "true";
   const merchantId = Deno.env.get("MIDTRANS_MERCHANT_ID");
-  if (!url || !publishableKey || !serviceKey || !serverKey || (production && !merchantId)) {
+  if (!url || !serverKey || (production && !merchantId)) {
     return json({ error: "payment_not_configured" }, 503);
   }
 
@@ -98,10 +76,7 @@ Deno.serve(async (request: Request) => {
   const token = bearer.replace(/^Bearer\s+/i, "");
   if (!token || token === bearer) return json({ error: "unauthorized" }, 401);
 
-  const authClient = createClient(url, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: authData, error: authError } = await authClient.auth.getUser(token);
+  const { data: authData, error: authError } = await ctx.supabase.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "unauthorized" }, 401);
 
   let body: { booking_id?: string };
@@ -114,9 +89,9 @@ Deno.serve(async (request: Request) => {
     return json({ error: "booking_id_required" }, 400);
   }
 
-  const admin = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  // Supabase's server wrapper creates the admin client with the modern secret-key
+  // transport, avoiding legacy JWT assumptions and preserving the caller's RLS context.
+  const admin = ctx.supabaseAdmin;
   const { data: booking, error: bookingError } = await admin.from("kerdo_bookings")
     .select("booking_id,customer_user_id,customer_total_idr,payment_status,status")
     .eq("booking_id", body.booking_id)
@@ -279,4 +254,10 @@ Deno.serve(async (request: Request) => {
     amount_idr: intent.amount_idr,
     checkout_url: intent.checkout_url,
   });
+  },
+);
+
+Deno.serve((request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+  return handleAuthenticated(request);
 });
