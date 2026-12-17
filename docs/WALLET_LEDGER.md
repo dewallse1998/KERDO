@@ -1,77 +1,41 @@
 # Kerdo wallet and settlement ledger
 
-Status: future design only. The earlier v0.2.4+8 schema has no wallet or ledger tables. Do not present wallet UI or balances as real until this design is implemented and tested.
+Status: **double-entry ledger foundation implemented in migration `20261215000400_kerdo_double_entry_ledger.sql`**. This is an internal accounting foundation, not a customer wallet, stored-value account, or withdrawal feature.
 
-## Design principles
+## Implemented flow
 
-- Never store a mutable customer/provider balance as the financial source of truth.
-- Record every money movement as an immutable journal entry with balanced debit and credit lines.
-- Store IDR in integer rupiah (BIGINT); never use floating-point amounts.
-- Every journal entry must have a unique source event/reference so retries cannot post twice.
-- Post all lines for one event atomically in a single database transaction.
-- Do not update/delete posted journal entries. Correct errors with compensating/reversal entries.
-- Client apps cannot write ledger rows or set balances.
-- Read balances from ledger aggregates or a reconciled cached projection that is updated only by trusted server functions.
-
-## Conceptual accounts
-
-Exact account mapping and legal treatment must be reviewed before implementation. A conceptual chart may include:
-- payment processor clearing/receivable;
-- provider payable (pending);
-- provider payable (available);
-- platform fee revenue;
-- payment processor fee expense;
-- customer refund payable;
-- payout clearing;
-- dispute/chargeback reserve.
-
-## Example booking capture
-
-For a customer payment of Rp86.250 on a Rp75.000 service with a Rp11.250 add-on platform fee, a conceptual capture journal could be:
+A verified Midtrans settlement posts an immutable journal once per payment intent:
 
 | Account | Debit | Credit |
 |---|---:|---:|
-| Payment processor clearing | Rp86.250 | — |
-| Provider payable (pending) | — | Rp75.000 |
-| Platform fee revenue | — | Rp11.250 |
-| **Total** | **Rp86.250** | **Rp86.250** |
+| Midtrans processor clearing | Customer total | — |
+| Provider earnings pending | — | Provider service price |
+| Kerdo platform fee revenue | — | 15% add-on fee |
 
-This illustrates allocation only. It does not mean provider payout is immediately available or that all processor fees/taxes are settled.
+For a Rp75,000 provider price, the customer pays Rp86,250: Rp75,000 is allocated to the provider and Rp11,250 to Kerdo's platform fee. Amounts are integer IDR (BIGINT).
 
-## Minimum data model requirements
+When the booking reaches `completed`, a second balanced journal moves the provider amount from **pending** to **earned payable**. When payment settles after a booking is already completed, the capture journal credits earned payable directly.
 
-A future implementation should explicitly model:
-- accounts and account owner/type;
-- journal entry with unique event source, currency, status, and timestamps;
-- journal lines with account, debit, credit, and amount;
-- source event linking to booking/payment/refund/payout;
-- reconciliation reference to the payment provider or payout processor.
+The read-only view `public.kerdo_provider_ledger_totals` exposes each provider's own pending and earned totals. Row-level security prevents one provider from reading another provider's records. Customers cannot read provider accounting data.
 
-Enforce positive amounts, exactly one side (debit or credit) per line, journal balance per currency, and source-event uniqueness with database constraints or a trusted posting function. Do not depend on a client to submit balanced totals.
+## Security and integrity
 
-## Lifecycle and availability
+- Journal headers and lines are append-only; corrections require future compensating entries.
+- Unique source-event keys and payload fingerprints make posting idempotent and reject reuse of an event key with a different payload.
+- The posting helper is private and cannot be executed by the mobile app or service-role API.
+- Only trusted database triggers called by payment notification and booking lifecycle processing can post journals.
+- Posting validates one-sided positive lines and equal debit/credit totals before atomically inserting the journal.
+- Clients and the service-role API receive no direct insert, update, or delete privileges on ledger tables.
 
-Keep separate concepts for:
-- captured funds;
-- pending provider entitlement;
-- available provider payable;
-- payout requested;
-- payout submitted/settled;
-- reversed/refunded/disputed amount.
+## Not implemented / not withdrawable
 
-A service completion and customer confirmation may be prerequisites for release of provider payable, but the exact rule is an owner/business decision and should be encoded only after approval.
+`earned_idr` is bookkeeping payable, **not bank cash and not money available for withdrawal**. Do not label it "available to withdraw" in the app.
 
-## Required controls and tests
+Still gated:
+- Midtrans settlement-report-to-bank matching and processor fee accounting.
+- Refund and partial-refund compensating journals; refund notifications require separate operational reconciliation.
+- Chargebacks, disputes, reserves, taxes, manual adjustments and payout clearing.
+- Provider payout requests, bank-account verification, approval, transfer execution, failed-payout reversal and bank-statement reconciliation.
+- Customer stored value, top-ups, transfers or wallet withdrawals.
 
-- Duplicate payment event cannot post a second journal.
-- Every posted journal balances by currency.
-- Client cannot insert/update/delete ledger rows.
-- Provider A cannot read Provider B financial entries.
-- Refund and chargeback use compensating entries.
-- Payout attempts are idempotent and reconciled to provider references.
-- Reconciliation compares internal ledger, processor settlement, and bank payout totals.
-- Concurrency tests cover duplicated capture/refund/payout requests.
-
-## Operational/legal gate
-
-A wallet can imply custody, stored value, payment-system, and payout obligations. Before enabling real balances, transfers, or withdrawals, choose the payment provider and have the operating model reviewed for Indonesian regulatory, tax, contractual, and provider requirements. Do not launch a stored-value feature solely because the database schema exists.
+Before launch, reconcile capture journals against Midtrans settlement reports and actual bank credits. Review provider entitlement release rules, payout provider, cancellation/refund terms, and Indonesian regulatory, tax, contractual and payment-provider requirements before enabling balances or withdrawals.
