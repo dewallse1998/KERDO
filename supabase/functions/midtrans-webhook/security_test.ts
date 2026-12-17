@@ -95,18 +95,25 @@ function mockDependencies(options: {
   intent?: { provider_order_id: string; amount_idr: number; status: string } | null;
   lookupError?: boolean;
   rpcError?: boolean;
+  modernSecretKey?: boolean;
 } = {}) {
   const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const adminKeys: string[] = [];
   const values: Record<string, string | undefined> = {
     SUPABASE_URL: "https://kerdo-test.supabase.co",
     [["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_")]: "test-placeholder",
+    SUPABASE_SECRET_KEYS: options.modernSecretKey
+      ? JSON.stringify({ default: "test-modern-secret" })
+      : undefined,
     MIDTRANS_SERVER_KEY: TEST_SERVER_KEY,
     MIDTRANS_MERCHANT_ID: options.merchantId,
     MIDTRANS_IS_PRODUCTION: options.production ? "true" : "false",
   };
   const dependencies = {
     getEnv: (name: string) => values[name],
-    createAdmin: (_url: string, _serviceKey: string) => ({
+    createAdmin: (_url: string, serviceKey: string) => {
+      adminKeys.push(serviceKey);
+      return {
       from: (_table: string) => ({
         select: (_columns: string) => ({
           eq: (_column: string, _value: string) => ({
@@ -123,15 +130,20 @@ function mockDependencies(options: {
         calls.push({ name, args });
         return { error: options.rpcError ? new Error("rpc failed") : null };
       },
-    }),
+    };
+    },
   };
-  return { dependencies, calls };
+  return { dependencies, calls, adminKeys };
 }
 
 async function callHandler(
   event: Record<string, unknown>,
   options: Parameters<typeof mockDependencies>[0] = {},
-): Promise<{ response: Response; calls: Array<{ name: string; args: Record<string, unknown> }> }> {
+): Promise<{
+  response: Response;
+  calls: Array<{ name: string; args: Record<string, unknown> }>;
+  adminKeys: string[];
+}> {
   const signed = await signedEvent(event);
   const body = JSON.stringify(signed);
   const mock = mockDependencies(options);
@@ -141,7 +153,7 @@ async function callHandler(
     body,
   });
   const response = await handleMidtransWebhook(request, mock.dependencies);
-  return { response, calls: mock.calls };
+  return { response, calls: mock.calls, adminKeys: mock.adminKeys };
 }
 
 Deno.test("HTTP handler rejects invalid signature before database lookup", async () => {
@@ -236,6 +248,18 @@ Deno.test("HTTP handler applies successful payment only through the trusted RPC"
     "settlement did not use payment notification RPC");
   assert(result.calls[0].args.p_next_status === "paid",
     "settlement did not map to paid");
+});
+
+Deno.test("HTTP handler prefers the default modern Supabase secret key bundle", async () => {
+  const result = await callHandler({
+    order_id: "kerdo-handler-order",
+    status_code: "200",
+    gross_amount: "86250.00",
+    transaction_status: "settlement",
+  }, { modernSecretKey: true });
+  assert(result.response.status === 200, "valid settlement with modern key did not return 200");
+  assert(result.adminKeys[0] === "test-modern-secret",
+    "handler did not prefer SUPABASE_SECRET_KEYS default key");
 });
 
 Deno.test("HTTP handler rejects missing production configuration and oversized bodies", async () => {
