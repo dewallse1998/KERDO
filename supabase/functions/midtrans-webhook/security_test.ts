@@ -78,13 +78,16 @@ Deno.test("Midtrans success, failure and expiry notifications are classified", (
 
 const TEST_SERVER_KEY = "midtrans-test-server-key";
 
-async function signedEvent(fields: Record<string, unknown>): Promise<Record<string, unknown>> {
+async function signedEvent(
+  fields: Record<string, unknown>,
+  signatureKey = TEST_SERVER_KEY,
+): Promise<Record<string, unknown>> {
   const event = { ...fields };
   event.signature_key = await signatureFor(
     String(event.order_id ?? ""),
     String(event.status_code ?? ""),
     String(event.gross_amount ?? ""),
-    TEST_SERVER_KEY,
+    signatureKey,
   );
   return event;
 }
@@ -96,6 +99,7 @@ function mockDependencies(options: {
   lookupError?: boolean;
   rpcError?: boolean;
   modernSecretKey?: boolean;
+  signatureKey?: string;
 } = {}) {
   const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
   const adminKeys: string[] = [];
@@ -106,6 +110,7 @@ function mockDependencies(options: {
       ? JSON.stringify({ default: "test-modern-secret" })
       : undefined,
     MIDTRANS_SERVER_KEY: TEST_SERVER_KEY,
+    MIDTRANS_SIGNATURE_KEY: options.signatureKey,
     MIDTRANS_MERCHANT_ID: options.merchantId,
     MIDTRANS_IS_PRODUCTION: options.production ? "true" : "false",
   };
@@ -139,12 +144,13 @@ function mockDependencies(options: {
 async function callHandler(
   event: Record<string, unknown>,
   options: Parameters<typeof mockDependencies>[0] = {},
+  signingKey = TEST_SERVER_KEY,
 ): Promise<{
   response: Response;
   calls: Array<{ name: string; args: Record<string, unknown> }>;
   adminKeys: string[];
 }> {
-  const signed = await signedEvent(event);
+  const signed = await signedEvent(event, signingKey);
   const body = JSON.stringify(signed);
   const mock = mockDependencies(options);
   const request = new Request("https://kerdo-test.supabase.co/functions/v1/midtrans-webhook", {
@@ -248,6 +254,19 @@ Deno.test("HTTP handler applies successful payment only through the trusted RPC"
     "settlement did not use payment notification RPC");
   assert(result.calls[0].args.p_next_status === "paid",
     "settlement did not map to paid");
+});
+
+Deno.test("HTTP handler verifies notifications with the separate Signature Secret Key", async () => {
+  const signatureKey = "separate-midtrans-signature-secret";
+  const result = await callHandler({
+    order_id: "kerdo-handler-order",
+    status_code: "200",
+    gross_amount: "86250.00",
+    transaction_status: "settlement",
+  }, { signatureKey }, signatureKey);
+  assert(result.response.status === 200,
+    "valid notification signed with separate Signature Secret Key was rejected");
+  assert(result.calls.length === 1, "separately signed settlement was not applied once");
 });
 
 Deno.test("HTTP handler prefers the default modern Supabase secret key bundle", async () => {
