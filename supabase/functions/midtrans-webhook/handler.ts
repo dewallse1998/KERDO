@@ -53,9 +53,12 @@ export async function handleMidtransWebhook(
   const url = dependencies.getEnv("SUPABASE_URL");
   const serviceKey = defaultSupabaseSecret(dependencies);
   const serverKey = dependencies.getEnv("MIDTRANS_SERVER_KEY");
+  // Midtrans now separates API authorization from notification-signature verification.
+  // Existing merchants retain a fallback while migrating to the separate key.
+  const signatureKey = dependencies.getEnv("MIDTRANS_SIGNATURE_KEY") ?? serverKey;
   const merchantId = dependencies.getEnv("MIDTRANS_MERCHANT_ID") || undefined;
   const production = dependencies.getEnv("MIDTRANS_IS_PRODUCTION") === "true";
-  if (!url || !serviceKey || !serverKey || (production && !merchantId)) {
+  if (!url || !serviceKey || !serverKey || !signatureKey || (production && !merchantId)) {
     return json({ error: "webhook_not_configured" }, 503);
   }
 
@@ -73,7 +76,7 @@ export async function handleMidtransWebhook(
     return json({ error: "invalid_json" }, 400);
   }
 
-  if (!(await verifyMidtransSignature(event, serverKey))) {
+  if (!(await verifyMidtransSignature(event, signatureKey))) {
     return json({ error: "invalid_signature" }, 401);
   }
   if (!merchantMatches(event, merchantId, production)) {
