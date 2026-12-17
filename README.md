@@ -55,7 +55,7 @@ The following were validated on a disposable local Supabase database, not a host
 - Booking idempotency and commission migration: 47 pgTAP assertions across both migrations, clean SQL lint, and 12 concurrent authenticated PostgreSQL sessions returning one booking ID.
 - CI workflow after merge: [Flutter/repository CI](https://github.com/dewallse1998/KERDO/actions/runs/49294830576) and [Supabase database CI](https://github.com/dewallse1998/KERDO/actions/runs/49294830740).
 
-The Flutter CI workflow currently skips Flutter format/analyze/test/build because the repository root has no `pubspec.yaml`. The green repository workflow is not an Android build or Flutter test pass.
+The default branch `KERDO` still has no root `pubspec.yaml`, so its Flutter-specific steps skip. PR #23's candidate branch contains the Flutter project and is separately validated by Flutter CI; its latest run must be green through the Android debug APK step before it is treated as build-verified. A repository-hygiene pass or database CI pass is not an Android build or Flutter test pass.
 
 ## Public workspace and security
 
