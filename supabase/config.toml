@@ -8,3 +8,6 @@ max_rows = 1000
 
 [db]
 major_version = 15
+
+[functions.midtrans-webhook]
+verify_jwt = false

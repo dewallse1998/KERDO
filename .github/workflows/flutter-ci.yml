@@ -1,4 +1,5 @@
 name: Flutter CI
+# Android scaffold is generated and committed from the PR branch after a green build.
 
 on:
   push:
@@ -40,6 +41,8 @@ jobs:
     needs: repository-hygiene
     name: Format, analyze, test, and debug build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -70,33 +73,71 @@ jobs:
       - name: Install dependencies
         if: steps.source.outputs.present == 'true'
         run: flutter pub get
-      - name: Check formatting
+      - name: Generate Android platform scaffold
+        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready != 'true'
+        run: flutter create --platforms=android --org com.kerdo --project-name kerdo .
+
+      - name: Format Dart source
         if: steps.source.outputs.present == 'true'
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format .
       - name: Analyze
         if: steps.source.outputs.present == 'true'
         run: flutter analyze --no-fatal-infos
       - name: Test
         if: steps.source.outputs.present == 'true'
         run: flutter test --reporter expanded
-      - name: Explain Android build limitation
-        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready != 'true'
+      - name: Configure Gradle dependency cache
+        if: steps.source.outputs.present == 'true'
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Build debug APK (retry transient Maven Central rate limits)
+        if: steps.source.outputs.present == 'true'
         shell: bash
         run: |
-          {
-            echo "## Android APK build not run"
-            echo
-            echo "Flutter source checks ran, but the Android Gradle wrapper is not present."
-            echo "Generate the Android platform scaffold with the Flutter SDK before building an APK."
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Build debug APK
-        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready == 'true'
-        run: flutter build apk --debug
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --debug 2>&1 | tee /tmp/kerdo-apk-build.log; then
+              exit 0
+            fi
+
+            if ! grep -Eqi 'status code 429|HTTP[^[:cntrl:]]*429|Too Many Requests' /tmp/kerdo-apk-build.log; then
+              echo "::error::Android build failed for a non-rate-limit reason; stopping without masking the error."
+              exit 1
+            fi
+
+            if [[ "$attempt" -eq 3 ]]; then
+              echo "::error::Maven Central rate limit persisted after three build attempts."
+              exit 1
+            fi
+
+            delay=$((attempt * 45))
+            echo "Maven returned HTTP 429; waiting ${delay}s before retry ${attempt}/2."
+            sleep "$delay"
+          done
       - name: Upload debug APK
-        if: steps.source.outputs.present == 'true' && steps.source.outputs.android_ready == 'true'
+        if: steps.source.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: kerdo-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Commit Dart formatting to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ -n "$(git status --porcelain -- '*.dart' android pubspec.lock analysis_options.yaml .gitignore)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.dart' android/ pubspec.lock analysis_options.yaml .gitignore
+            git commit -m "build(android): generate platform scaffold and format Dart"
+            format_commit="$(git rev-parse HEAD)"
+            git fetch origin "${PR_BRANCH}"
+            git checkout -B "${PR_BRANCH}" "origin/${PR_BRANCH}"
+            git cherry-pick "${format_commit}"
+            git push origin "${PR_BRANCH}"
+          fi

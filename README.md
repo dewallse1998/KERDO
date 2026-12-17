@@ -2,7 +2,7 @@
 
 Kerdo is an Android-first marketplace for on-demand services. Customers discover services, place bookings, track fulfillment, and pay through a secure platform flow. Service providers publish their own service prices; the platform applies a 15% commission according to the approved product rule.
 
-> **Project status:** repository-side security and booking foundations are implemented and tested in disposable CI. The authoritative Windows Flutter application source has not yet been imported. Nothing in this repository should be mistaken for a completed Android app or a hosted/production deployment.
+> **Project status:** this branch contains a substantial Flutter application candidate (`pubspec.yaml`, `lib/`, and Android Gradle scaffold) with CI validation. It has **not** been verified as the latest/authoritative copy from the owner's Windows workspace. The default branch `KERDO` still does not contain the app source. Hosted Supabase, live Midtrans sandbox, device QA, and production deployment remain unverified. Do not treat a branch candidate or green CI as proof of those external integrations.
 
 ## Product principles
 
@@ -55,7 +55,7 @@ The following were validated on a disposable local Supabase database, not a host
 - Booking idempotency and commission migration: 47 pgTAP assertions across both migrations, clean SQL lint, and 12 concurrent authenticated PostgreSQL sessions returning one booking ID.
 - CI workflow after merge: [Flutter/repository CI](https://github.com/dewallse1998/KERDO/actions/runs/49294830576) and [Supabase database CI](https://github.com/dewallse1998/KERDO/actions/runs/49294830740).
 
-The Flutter CI workflow currently skips Flutter format/analyze/test/build because the repository root has no `pubspec.yaml`. The green repository workflow is not an Android build or Flutter test pass.
+The default branch `KERDO` still has no root `pubspec.yaml`, so its Flutter-specific steps skip. PR #23's candidate branch contains the Flutter project and is separately validated by Flutter CI; its latest run must be green through the Android debug APK step before it is treated as build-verified. A repository-hygiene pass or database CI pass is not an Android build or Flutter test pass.
 
 ## Public workspace and security
 
