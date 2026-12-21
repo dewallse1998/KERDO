@@ -30,8 +30,12 @@ jobs:
       - name: Start local Supabase database
         run: supabase db start
 
-      - name: Lint local database routines
-        run: supabase db lint --level error --fail-on error
+      - name: Lint application database schemas
+        # The Supabase-managed extensions schema is excluded because its
+        # pg_net grant helper can be incompatible with the bundled local
+        # extension version. Keep strict error-level lint on all app-owned
+        # schemas, including the private authorization schema.
+        run: supabase db lint --schema public,kerdo_private --level error --fail-on error
 
       - name: Run database tests
         run: supabase test db
