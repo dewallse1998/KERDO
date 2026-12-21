@@ -32,7 +32,7 @@ Audit date: 2026-12-21. Repository default branch: `KERDO`. Hosted project: `stv
 
 Inspect PR #23–#26 and ancestry before reconciliation. The hosted project must not be treated as a source-of-truth substitute for missing migration files.
 
-## Security advisor triage (observed 2026-12-20)
+## Security advisor triage (observed 2026-12-21)
 
 ### RLS enabled without policies — 4 INFO findings
 
@@ -67,7 +67,7 @@ https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index
 - Project: `ACTIVE_HEALTHY`.
 - `midtrans-create-payment`: ACTIVE v4, JWT verification enabled.
 - `midtrans-webhook`: ACTIVE v5, JWT verification disabled as expected for provider callbacks; application-level Midtrans signature and payload verification must remain mandatory.
-- Read-only aggregation for 2026-12-20 UTC: 54 pgbouncer events, 14 function log events, 12 function-edge events, 9 Postgres log events. Counts do not prove successful payment processing or absence of errors. No transaction/refund was initiated.
+- Read-only aggregation for 2026-12-20 05:57 UTC through 2026-12-21 05:57 UTC: 72 pgbouncer events, 18 function log events, 17 function-edge events, and 9 Postgres log events. Counts do not prove successful payment processing or absence of errors. No transaction/refund was initiated.
 
 ## GitHub validation observed 2026-12-21
 
@@ -87,3 +87,12 @@ Flutter CI and Supabase DB tests completed successfully for all five heads. PR #
 4. Import the authoritative Windows Flutter source separately. PR source is not proof of local source provenance.
 
 Owner dependency: latest authoritative Windows Flutter source export remains necessary for app-source reconciliation. No Codex-specific tool is required.
+
+
+## CI failure diagnosis and remediation (2026-12-21)
+
+PR #27's Supabase database job failed during `supabase db lint --level error --fail-on error`, before pgTAP and the booking concurrency test ran. The exact diagnostic was SQLSTATE `42883` from the Supabase-managed `extensions.apply_pg_net_grants` helper: `extensions.grant_pg_net_api_access(name, regprocedure[])` was not found. The failing statement was in the `extensions` schema, not in a Kerdo application migration.
+
+The workflow now runs strict error-level lint only against the application-owned schemas `public` and `kerdo_private` using the documented `--schema` option. It does not suppress application-schema errors, lower the lint level, or alter any database grants or migration. The Supabase-managed `extensions` schema is excluded because the failure is in its local pg_net grant helper. See the Supabase CLI reference: https://supabase.com/docs/reference/cli/introduction
+
+Commit: `28f20243f8816ceaf522154c4b58cd727862e2ba`. The workflow retry for the prior failed job was also queued; the new commit triggers a fresh PR validation. The fix is not considered verified until the new database CI completes lint, pgTAP, and concurrency successfully.
